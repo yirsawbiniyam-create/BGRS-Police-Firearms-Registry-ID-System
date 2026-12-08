@@ -13,25 +13,30 @@ import {
   Menu, 
   X,
   Sparkles,
-  BookOpen
+  BookOpen,
+  Warehouse
 } from 'lucide-react';
 
 interface NavbarProps {
   currentView: string;
-  onNavigate: (view: 'dashboard' | 'newRegistration' | 'records' | 'approvals' | 'settings' | 'documentation') => void;
+  onNavigate: (view: 'dashboard' | 'newRegistration' | 'records' | 'approvals' | 'depotBridge' | 'settings' | 'documentation') => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
-  const { user, logout, branding, records } = useSystem();
+  const { user, logout, branding, records, depotDispatches } = useSystem();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
 
   const pendingCount = records.filter(r => r.status === 'በሂደት ላይ').length;
+  const depotActionCount = depotDispatches.filter(
+    (d) => d.workflowStatus === 'INCOMING' || d.workflowStatus === 'NEEDS_FORM_COMPLETION'
+  ).length;
   const isOfficial = user?.role === 'OFFICIAL';
 
   // The Official (ሀላፊ / አጽዳቂ) does NOT register new weapons; only inspects and approves completed files!
   const navItems = isOfficial
     ? [
         { id: 'dashboard', label: 'ዳሽቦርድ', icon: BarChart2 },
+        { id: 'depotBridge', label: 'ግምጃ ቤት መቀበያ', icon: Warehouse, badge: depotActionCount },
         { id: 'approvals', label: 'የማጽደቂያ መድረክ (መቆጣጠሪያ)', icon: CheckCircle, badge: pendingCount },
         { id: 'records', label: 'የተመዘገቡ ማህደሮች', icon: FileText },
         { id: 'settings', label: 'አርማዎችና ቅንብር', icon: Settings },
@@ -39,6 +44,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
       ]
     : [
         { id: 'dashboard', label: 'ዳሽቦርድ', icon: BarChart2 },
+        { id: 'depotBridge', label: 'ግምጃ ቤት መቀበያ', icon: Warehouse, badge: depotActionCount },
         { id: 'newRegistration', label: '+ አዲስ ምዝገባ', icon: Crosshair },
         { id: 'records', label: 'የተመዘገቡ ማህደሮች', icon: FileText },
         { id: 'approvals', label: 'የማጽደቂያ ሁኔታ', icon: CheckCircle, badge: pendingCount },

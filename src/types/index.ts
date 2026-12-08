@@ -138,6 +138,16 @@ export interface FirearmRegistration {
   warningNoticeSent?: boolean;
   notes?: string;
 
+  // Depot & Police Digital ID Integration linkage
+  sourceType?: 'MANUAL' | 'DEPOT_POLICE' | 'DEPOT_NON_POLICE';
+  depotDispatchId?: string;
+  depotDispatchNumber?: string;
+  policeDigitalId?: string;
+  policeRank?: string;
+  depotApproverName?: string;
+  depotApprovedAt?: string;
+  printedAt?: string;
+
   // Surrender & Reissue lifecycle details
   isSurrendered?: boolean;
   surrenderedAt?: string;
@@ -154,6 +164,104 @@ export interface FirearmRegistration {
 
   createdAt: string;
   updatedAt: string;
+}
+
+export type DispatchRecipientCategory = 'POLICE' | 'NON_POLICE';
+
+export type DepotWorkflowStatus =
+  | 'INCOMING'
+  | 'ACKNOWLEDGED_READY_TO_PRINT'
+  | 'NEEDS_FORM_COMPLETION'
+  | 'SENT_TO_APPROVER'
+  | 'APPROVED_READY_TO_PRINT'
+  | 'REJECTED'
+  | 'PRINTED_AND_ISSUED';
+
+export interface DepotDispatch {
+  id: string;
+  dispatchNumber: string;
+  recipientCategory: DispatchRecipientCategory;
+  sourceSystem: string;
+  policeDigitalId?: string;
+  policeRank?: string;
+  policeUnit?: string;
+  depotApproved: boolean;
+  depotApproverName: string;
+  depotApproverTitle?: string;
+  depotApprovedAt: string;
+  depotLocation: string;
+
+  // Person details sent from Depot / Police Digital ID
+  fullName: string;
+  phoneNumber?: string;
+  nationalIdNumber: string;
+  nationalIdIssueDate?: string;
+  region?: string;
+  zone?: string;
+  woreda?: string;
+  kebele?: string;
+  houseNumber?: string;
+  nationality?: string;
+  age?: number;
+  occupation?: string;
+  positionRole?: string;
+  photoUrl?: string;
+  ownerSignature?: string;
+
+  // Firearm specifications from Depot
+  firearmType: string;
+  serialNumber: string;
+  weaponCode: string;
+  bulletCount: number;
+  magazineCount: number;
+  ownership: FirearmOwnership;
+  mechanism: FirearmMechanism;
+  countryOfOrigin: string;
+  manufactureYear: string;
+
+  // Workflow & Synchronization status
+  workflowStatus: DepotWorkflowStatus;
+  linkedRecordId?: string;
+  receiptAcknowledgedAt?: string;
+  formCompletedAt?: string;
+  officialApprovedAt?: string;
+  printedAt?: string;
+  notes?: string;
+  receivedAt: string;
+  updatedAt: string;
+}
+
+export type DepotNotificationEventType =
+  | 'RECEIVED_ACKNOWLEDGED'
+  | 'FORM_COMPLETED_PENDING_APPROVAL'
+  | 'OFFICIAL_APPROVED_READY'
+  | 'REJECTED_BY_OFFICIAL'
+  | 'PRINTED_AND_ISSUED';
+
+export interface DepotNotification {
+  id: string;
+  dispatchId: string;
+  dispatchNumber: string;
+  recipientCategory: DispatchRecipientCategory;
+  recipientName: string;
+  serialNumber: string;
+  idCardNumber?: string;
+  eventType: DepotNotificationEventType;
+  titleAm: string;
+  messageAm: string;
+  acknowledgedBy: string;
+  webhookDelivered: boolean;
+  webhookStatusCode?: number;
+  webhookTargetUrl?: string;
+  createdAt: string;
+}
+
+export interface DepotIntegrationConfig {
+  depotWebhookUrl: string;
+  policeDigitalIdEndpoint?: string;
+  depotSystemName: string;
+  autoAcknowledgePolice: boolean;
+  updatedAt?: string;
 }
 
 export interface SystemBranding {

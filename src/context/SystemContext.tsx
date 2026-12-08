@@ -1,11 +1,15 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { 
   FirearmRegistration, 
   SystemBranding, 
   AuthUser,
   UserRole,
   SystemCredentials,
-  UserCredential
+  UserCredential,
+  DepotDispatch,
+  DepotNotification,
+  DepotNotificationEventType,
+  DepotIntegrationConfig
 } from '../types/index.ts';
 import { 
   DEFAULT_BGRS_FLAG, 
@@ -72,6 +76,20 @@ interface SystemContextType {
   reissueFirearm: (id: string, newFirearmData: Partial<FirearmRegistration>, reason: string, officerName: string, referenceLetterNo?: string) => Promise<boolean>;
   getNextIdCardNumber: () => string;
   getNextCertNumber: () => string;
+  // Depot & Police Digital ID Integration
+  depotDispatches: DepotDispatch[];
+  depotNotifications: DepotNotification[];
+  depotConfig: DepotIntegrationConfig;
+  updateDepotConfig: (config: Partial<DepotIntegrationConfig>) => Promise<boolean>;
+  receiveDepotDispatch: (
+    payload: Omit<DepotDispatch, 'id' | 'workflowStatus' | 'receivedAt' | 'updatedAt'> & { id?: string }
+  ) => Promise<{ dispatch: DepotDispatch; linkedRecord?: FirearmRegistration }>;
+  acknowledgePoliceDispatch: (dispatch: DepotDispatch) => Promise<FirearmRegistration>;
+  completeNonPoliceDispatchRegistration: (
+    dispatchId: string,
+    formData: Omit<FirearmRegistration, 'id' | 'idCardNumber' | 'certNumber' | 'createdAt' | 'updatedAt' | 'status'>
+  ) => Promise<FirearmRegistration>;
+  markDepotRecordPrinted: (recordId: string, docType: 'idCard' | 'certificate') => Promise<void>;
 }
 
 const STORAGE_KEYS = {
@@ -79,6 +97,16 @@ const STORAGE_KEYS = {
   BRANDING: 'bgrs_firearms_branding_v1',
   SESSION: 'bgrs_firearms_session_v1',
   CREDENTIALS: 'bgrs_firearms_credentials_v1',
+  DEPOT_DISPATCHES: 'bgrs_depot_dispatches_v1',
+  DEPOT_NOTIFICATIONS: 'bgrs_depot_notifications_v1',
+  DEPOT_CONFIG: 'bgrs_depot_config_v1',
+};
+
+const DEFAULT_DEPOT_CONFIG: DepotIntegrationConfig = {
+  depotWebhookUrl: '',
+  policeDigitalIdEndpoint: '',
+  depotSystemName: 'የቤ/ጉ/ክ/ፖ/ኮ ዋና የጦር መሳሪያ ግምጃ ቤት ሲስተም',
+  autoAcknowledgePolice: true,
 };
 
 const DEFAULT_BRANDING: SystemBranding = {
@@ -330,6 +358,41 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return DEFAULT_BRANDING;
   });
 
+  // Depot Integration State
+  const [depotDispatches, setDepotDispatches] = useState<DepotDispatch[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.DEPOT_DISPATCHES);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return [];
+  });
+
+  const [depotNotifications, setDepotNotifications] = useState<DepotNotification[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.DEPOT_NOTIFICATIONS);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return [];
+  });
+
+  const [depotConfig, setDepotConfig] = useState<DepotIntegrationConfig>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.DEPOT_CONFIG);
+      if (saved) {
+        return { ...DEFAULT_DEPOT_CONFIG, ...JSON.parse(saved) };
+      }
+    } catch {}
+    return DEFAULT_DEPOT_CONFIG;
+  });
+
+  const autoProcessedPoliceIdsRef = useRef<Set<string>>(new Set());
+
   // Firestore Connection & Sync Status
   const [firestoreStatus, setFirestoreStatus] = useState<'synced' | 'syncing' | 'offline'>('syncing');
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -340,10 +403,13 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     let isMounted = true;
     (async () => {
       try {
-        const [cachedRecords, cachedBranding, cachedCreds] = await Promise.all([
+        const [cachedRecords, cachedBranding, cachedCreds, cachedDispatches, cachedNotifications, cachedDepotCfg] = await Promise.all([
           idbGet<FirearmRegistration[]>('firearms_records'),
           idbGet<SystemBranding>('system_branding'),
           idbGet<SystemCredentials>('auth_credentials'),
+          idbGet<DepotDispatch[]>('depot_dispatches'),
+          idbGet<DepotNotification[]>('depot_notifications'),
+          idbGet<DepotIntegrationConfig>('depot_config'),
         ]);
 
         if (isMounted) {
@@ -360,6 +426,15 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           if (cachedCreds?.admin?.username && cachedCreds?.official?.username) {
             setCredentials(cachedCreds);
           }
+          if (cachedDispatches && Array.isArray(cachedDispatches)) {
+            setDepotDispatches(cachedDispatches);
+          }
+          if (cachedNotifications && Array.isArray(cachedNotifications)) {
+            setDepotNotifications(cachedNotifications);
+          }
+          if (cachedDepotCfg) {
+            setDepotConfig((prev) => ({ ...prev, ...cachedDepotCfg }));
+          }
           setIsHydrated(true);
         }
       } catch (err) {
@@ -373,7 +448,7 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
   }, []);
 
-  // Firestore Real-Time Listener for System Branding & Auth Credentials
+  // Firestore Real-Time Listener for System Branding, Auth Credentials & Depot Config
   useEffect(() => {
     let unsubscribeBranding: (() => void) | null = null;
     try {
@@ -407,6 +482,18 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                 try {
                   localStorage.setItem(STORAGE_KEYS.CREDENTIALS, JSON.stringify(credData));
                 } catch {}
+              }
+            } else if (docSnap.id === 'depot_integration') {
+              const cfgData = docSnap.data() as Partial<DepotIntegrationConfig>;
+              if (cfgData) {
+                setDepotConfig((prev) => {
+                  const next = { ...prev, ...cfgData };
+                  idbSet('depot_config', next);
+                  try {
+                    localStorage.setItem(STORAGE_KEYS.DEPOT_CONFIG, JSON.stringify(next));
+                  } catch {}
+                  return next;
+                });
               }
             } else if (docSnap.id in assetDocMap) {
               const fieldKey = assetDocMap[docSnap.id];
@@ -537,6 +624,75 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(records));
     } catch {}
   }, [records, isHydrated]);
+
+  // Real-time Firestore Listener for Depot Dispatches & Outgoing Notifications
+  useEffect(() => {
+    let unsubDispatches: (() => void) | null = null;
+    let unsubNotifications: (() => void) | null = null;
+
+    try {
+      unsubDispatches = onSnapshot(
+        collection(db, 'depot_dispatches'),
+        (snapshot) => {
+          const list: DepotDispatch[] = [];
+          snapshot.forEach((d) => {
+            list.push(d.data() as DepotDispatch);
+          });
+          list.sort((a, b) => new Date(b.receivedAt).getTime() - new Date(a.receivedAt).getTime());
+          setDepotDispatches(list);
+          idbSet('depot_dispatches', list);
+          try {
+            localStorage.setItem(STORAGE_KEYS.DEPOT_DISPATCHES, JSON.stringify(list));
+          } catch {}
+        },
+        (err) => {
+          console.warn('Depot dispatches listener notice:', err);
+        }
+      );
+
+      unsubNotifications = onSnapshot(
+        collection(db, 'depot_notifications'),
+        (snapshot) => {
+          const list: DepotNotification[] = [];
+          snapshot.forEach((d) => {
+            list.push(d.data() as DepotNotification);
+          });
+          list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+          setDepotNotifications(list);
+          idbSet('depot_notifications', list);
+          try {
+            localStorage.setItem(STORAGE_KEYS.DEPOT_NOTIFICATIONS, JSON.stringify(list));
+          } catch {}
+        },
+        (err) => {
+          console.warn('Depot notifications listener notice:', err);
+        }
+      );
+    } catch (err) {
+      console.warn('Depot Firestore setup notice:', err);
+    }
+
+    return () => {
+      if (unsubDispatches) unsubDispatches();
+      if (unsubNotifications) unsubNotifications();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isHydrated) return;
+    idbSet('depot_dispatches', depotDispatches);
+    try {
+      localStorage.setItem(STORAGE_KEYS.DEPOT_DISPATCHES, JSON.stringify(depotDispatches));
+    } catch {}
+  }, [depotDispatches, isHydrated]);
+
+  useEffect(() => {
+    if (!isHydrated) return;
+    idbSet('depot_notifications', depotNotifications);
+    try {
+      localStorage.setItem(STORAGE_KEYS.DEPOT_NOTIFICATIONS, JSON.stringify(depotNotifications));
+    } catch {}
+  }, [depotNotifications, isHydrated]);
 
   // Save branding on modification (ONLY AFTER HYDRATION)
   useEffect(() => {
@@ -1070,8 +1226,376 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     } catch {}
   };
 
+  // Helper: Send structured notification to Depot System (Firestore + Webhook Relay)
+  const sendDepotNotification = async (params: {
+    id?: string;
+    dispatch: Pick<DepotDispatch, 'id' | 'dispatchNumber' | 'recipientCategory' | 'fullName' | 'serialNumber'>;
+    eventType: DepotNotificationEventType;
+    titleAm: string;
+    messageAm: string;
+    idCardNumber?: string;
+    acknowledgedBy?: string;
+  }): Promise<DepotNotification> => {
+    const now = new Date().toISOString();
+    const notif: DepotNotification = {
+      id: params.id || `notif-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      dispatchId: params.dispatch.id,
+      dispatchNumber: params.dispatch.dispatchNumber,
+      recipientCategory: params.dispatch.recipientCategory,
+      recipientName: params.dispatch.fullName,
+      serialNumber: params.dispatch.serialNumber,
+      idCardNumber: params.idCardNumber,
+      eventType: params.eventType,
+      titleAm: params.titleAm,
+      messageAm: params.messageAm,
+      acknowledgedBy: params.acknowledgedBy || user?.fullName || 'የመሳሪያ መታወቂያና ፈቃድ ሲስተም',
+      webhookDelivered: false,
+      webhookTargetUrl: depotConfig.depotWebhookUrl || '',
+      createdAt: now,
+    };
+
+    setDepotNotifications((prev) => {
+      const filtered = prev.filter((n) => n.id !== notif.id);
+      return [notif, ...filtered];
+    });
+
+    try {
+      await setDoc(doc(db, 'depot_notifications', notif.id), sanitizeForFirestore(notif), { merge: true });
+    } catch (e) {
+      console.warn('Depot notification Firestore write notice:', e);
+    }
+
+    // Attempt backend webhook relay if Depot Webhook URL is configured
+    try {
+      const resp = await fetch('/api/depot/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(notif),
+      });
+      if (resp.ok) {
+        const resData = await resp.json();
+        if (resData.webhookDelivered) {
+          setDepotNotifications((prev) =>
+            prev.map((n) =>
+              n.id === notif.id
+                ? {
+                    ...n,
+                    webhookDelivered: true,
+                    webhookStatusCode: resData.webhookStatusCode,
+                    webhookTargetUrl: resData.webhookTargetUrl,
+                  }
+                : n
+            )
+          );
+        }
+      }
+    } catch {
+      // Offline/no-relay fallback; Firestore record already saved
+    }
+
+    return notif;
+  };
+
+  const updateDepotConfig = async (cfg: Partial<DepotIntegrationConfig>): Promise<boolean> => {
+    const updated: DepotIntegrationConfig = {
+      ...depotConfig,
+      ...cfg,
+      updatedAt: new Date().toISOString(),
+    };
+    setDepotConfig(updated);
+    await idbSet('depot_config', updated);
+    try {
+      localStorage.setItem(STORAGE_KEYS.DEPOT_CONFIG, JSON.stringify(updated));
+    } catch {}
+    try {
+      await setDoc(doc(db, 'system_config', 'depot_integration'), sanitizeForFirestore(updated), { merge: true });
+      return true;
+    } catch (e) {
+      console.warn('Depot config Firestore save notice:', e);
+      return false;
+    }
+  };
+
+  const acknowledgePoliceDispatch = async (dispatch: DepotDispatch): Promise<FirearmRegistration> => {
+    const now = new Date().toISOString();
+    const todayDate = now.split('T')[0];
+    const nextYearDate = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    const deterministicRecId = dispatch.linkedRecordId || `rec-depot-${dispatch.id}`;
+
+    const existing = records.find(
+      (r) => r.id === deterministicRecId || r.depotDispatchId === dispatch.id
+    );
+
+    let finalRecord: FirearmRegistration;
+    if (existing) {
+      finalRecord = {
+        ...existing,
+        status: 'የጸደቀ',
+        sourceType: 'DEPOT_POLICE',
+        depotDispatchId: dispatch.id,
+        depotDispatchNumber: dispatch.dispatchNumber,
+        depotApproverName: dispatch.depotApproverName,
+        depotApprovedAt: dispatch.depotApprovedAt,
+        updatedAt: now,
+      };
+    } else {
+      const nextIdCard = getNextIdCardNumber();
+      const nextCert = getNextCertNumber();
+      finalRecord = {
+        id: deterministicRecId,
+        fullName: dispatch.fullName,
+        region: dispatch.region || 'ቤኒሻንጉል ጉሙዝ',
+        zone: dispatch.zone || 'አሶሳ ዞን',
+        woreda: dispatch.woreda || 'አሶሳ ከተማ',
+        kebele: dispatch.kebele || 'ቀበሌ 01',
+        houseNumber: dispatch.houseNumber || '-',
+        nationality: dispatch.nationality || 'ኢትዮጵያዊ',
+        age: dispatch.age || 30,
+        occupation: dispatch.occupation || (dispatch.policeRank ? `የፖሊስ አባል (${dispatch.policeRank})` : 'የፖሊስ አባል'),
+        positionRole: dispatch.positionRole || dispatch.policeUnit || 'የክልል ፖሊስ',
+        phoneNumber: dispatch.phoneNumber || '',
+        nationalIdNumber: dispatch.nationalIdNumber || dispatch.policeDigitalId || dispatch.dispatchNumber,
+        nationalIdIssueDate: dispatch.nationalIdIssueDate || todayDate,
+        firearmType: dispatch.firearmType || 'ክላሽንኮቭ (AK-47)',
+        serialNumber: dispatch.serialNumber,
+        weaponCode: dispatch.weaponCode || '',
+        bulletCount: dispatch.bulletCount ?? 30,
+        magazineCount: dispatch.magazineCount ?? 1,
+        ownership: dispatch.ownership || 'የመንግስት',
+        mechanism: dispatch.mechanism || 'አውቶማቲክ',
+        countryOfOrigin: dispatch.countryOfOrigin || 'ሩሲያ',
+        manufactureYear: dispatch.manufactureYear || '1990',
+        idCardNumber: nextIdCard,
+        certNumber: nextCert,
+        registrationDate: todayDate,
+        registrationPlace: 'አሶሳ',
+        expiryDate: nextYearDate,
+        photoUrl: dispatch.photoUrl || DEFAULT_SAMPLE_PHOTO,
+        ownerSignature: dispatch.ownerSignature || DEFAULT_REGISTRAR_SIGNATURE,
+        registrarName: user?.fullName || 'የግምጃ ቤት ቀጥታ ግንኙነት',
+        registrarSignature: branding.defaultRegistrarSignature,
+        approverName: `${dispatch.depotApproverName || 'የግምጃ ቤት ሃላፊ'} (የግምጃ ቤት ሃላፊ)`,
+        approverSignature: branding.defaultApproverSignature,
+        status: 'የጸደቀ',
+        approvedAt: dispatch.depotApprovedAt || now,
+        approvedBy: `${dispatch.depotApproverName || 'የግምጃ ቤት ሃላፊ'} (ከግምጃ ቤት የጸደቀ)`,
+        sourceType: 'DEPOT_POLICE',
+        depotDispatchId: dispatch.id,
+        depotDispatchNumber: dispatch.dispatchNumber,
+        policeDigitalId: dispatch.policeDigitalId,
+        policeRank: dispatch.policeRank,
+        depotApproverName: dispatch.depotApproverName,
+        depotApprovedAt: dispatch.depotApprovedAt,
+        depotLocation: dispatch.depotLocation,
+        createdAt: now,
+        updatedAt: now,
+      };
+    }
+
+    setRecords((prev) => {
+      const exists = prev.some((r) => r.id === finalRecord.id);
+      const updated = exists
+        ? prev.map((r) => (r.id === finalRecord.id ? finalRecord : r))
+        : [finalRecord, ...prev];
+      idbSet('firearms_records', updated);
+      try {
+        localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+
+    const updatedDispatch: DepotDispatch = {
+      ...dispatch,
+      workflowStatus: 'ACKNOWLEDGED_READY_TO_PRINT',
+      linkedRecordId: finalRecord.id,
+      receiptAcknowledgedAt: dispatch.receiptAcknowledgedAt || now,
+      updatedAt: now,
+    };
+
+    setDepotDispatches((prev) => {
+      const exists = prev.some((d) => d.id === updatedDispatch.id);
+      return exists
+        ? prev.map((d) => (d.id === updatedDispatch.id ? updatedDispatch : d))
+        : [updatedDispatch, ...prev];
+    });
+
+    try {
+      await Promise.all([
+        setDoc(doc(db, 'firearms_records', finalRecord.id), sanitizeForFirestore(finalRecord), { merge: true }),
+        setDoc(doc(db, 'depot_dispatches', updatedDispatch.id), sanitizeForFirestore(updatedDispatch), { merge: true }),
+      ]);
+    } catch (e) {
+      console.warn('Firestore acknowledgePoliceDispatch notice:', e);
+    }
+
+    await sendDepotNotification({
+      id: `notif-ack-${dispatch.id}`,
+      dispatch: updatedDispatch,
+      eventType: 'RECEIVED_ACKNOWLEDGED',
+      idCardNumber: finalRecord.idCardNumber,
+      titleAm: 'የፖሊስ ሪፖርት መድረሱ ተረጋግጧል — ለቀጥታ ፕሪንት ዝግጁ',
+      messageAm: `የፖሊስ አባል ${dispatch.policeRank ? dispatch.policeRank + ' ' : ''}${dispatch.fullName} (ንምራ፡ ${dispatch.serialNumber}) ከግምጃ ቤት የተላከ ሪፖርት በትክክል ደርሷል፡፡ የግምጃ ቤቱ ሃላፊ (${dispatch.depotApproverName}) ስላጸደቀው ቀጥታ ፕሪንት እንዲደረግ ተዘጋጅቷል (መታወቂያ ቁጥር፡ ${finalRecord.idCardNumber})፡፡`,
+      acknowledgedBy: user?.fullName || 'የመሳሪያ መታወቂያ ሲስተም',
+    });
+
+    return finalRecord;
+  };
+
+  // Automatically acknowledge incoming POLICE dispatches that arrived directly via Firestore
+  useEffect(() => {
+    if (!isHydrated || !depotConfig.autoAcknowledgePolice) return;
+    const incomingPolice = depotDispatches.filter(
+      (d) =>
+        d.recipientCategory === 'POLICE' &&
+        d.depotApproved &&
+        d.workflowStatus === 'INCOMING' &&
+        !autoProcessedPoliceIdsRef.current.has(d.id)
+    );
+
+    if (incomingPolice.length === 0) return;
+
+    incomingPolice.forEach((d) => {
+      autoProcessedPoliceIdsRef.current.add(d.id);
+      acknowledgePoliceDispatch(d).catch((e) => {
+        console.warn('Auto-acknowledge police dispatch notice:', e);
+      });
+    });
+  }, [depotDispatches, isHydrated, depotConfig.autoAcknowledgePolice]);
+
+  const receiveDepotDispatch = async (
+    payload: Omit<DepotDispatch, 'id' | 'workflowStatus' | 'receivedAt' | 'updatedAt'> & { id?: string }
+  ): Promise<{ dispatch: DepotDispatch; linkedRecord?: FirearmRegistration }> => {
+    const now = new Date().toISOString();
+    const id = payload.id || `dep-${Date.now()}`;
+    const baseDispatch: DepotDispatch = {
+      ...payload,
+      id,
+      workflowStatus:
+        payload.recipientCategory === 'POLICE' && payload.depotApproved
+          ? 'INCOMING'
+          : 'NEEDS_FORM_COMPLETION',
+      receivedAt: now,
+      updatedAt: now,
+    };
+
+    if (payload.recipientCategory === 'POLICE' && payload.depotApproved) {
+      autoProcessedPoliceIdsRef.current.add(id);
+      const linkedRecord = await acknowledgePoliceDispatch(baseDispatch);
+      return {
+        dispatch: {
+          ...baseDispatch,
+          workflowStatus: 'ACKNOWLEDGED_READY_TO_PRINT',
+          linkedRecordId: linkedRecord.id,
+          receiptAcknowledgedAt: now,
+        },
+        linkedRecord,
+      };
+    }
+
+    setDepotDispatches((prev) => [baseDispatch, ...prev]);
+    try {
+      await setDoc(doc(db, 'depot_dispatches', baseDispatch.id), sanitizeForFirestore(baseDispatch), { merge: true });
+    } catch (e) {
+      console.warn('Firestore receiveDepotDispatch notice:', e);
+    }
+
+    return { dispatch: baseDispatch };
+  };
+
+  const completeNonPoliceDispatchRegistration = async (
+    dispatchId: string,
+    formData: Omit<FirearmRegistration, 'id' | 'idCardNumber' | 'certNumber' | 'createdAt' | 'updatedAt' | 'status'>
+  ): Promise<FirearmRegistration> => {
+    const targetDispatch = depotDispatches.find((d) => d.id === dispatchId);
+    const savedRecord = addRegistration({
+      ...formData,
+      sourceType: 'DEPOT_NON_POLICE',
+      depotDispatchId: dispatchId,
+      depotDispatchNumber: targetDispatch?.dispatchNumber || formData.depotDispatchNumber,
+      depotApproverName: targetDispatch?.depotApproverName || formData.depotApproverName,
+      depotApprovedAt: targetDispatch?.depotApprovedAt || formData.depotApprovedAt,
+      depotLocation: targetDispatch?.depotLocation || formData.depotLocation,
+    });
+
+    const now = new Date().toISOString();
+    if (targetDispatch) {
+      const updatedDispatch: DepotDispatch = {
+        ...targetDispatch,
+        workflowStatus: 'SENT_TO_APPROVER',
+        linkedRecordId: savedRecord.id,
+        formCompletedAt: now,
+        photoUrl: savedRecord.photoUrl,
+        updatedAt: now,
+      };
+      setDepotDispatches((prev) =>
+        prev.map((d) => (d.id === dispatchId ? updatedDispatch : d))
+      );
+      try {
+        await setDoc(doc(db, 'depot_dispatches', dispatchId), sanitizeForFirestore(updatedDispatch), { merge: true });
+      } catch (e) {
+        console.warn('Depot dispatch form completion Firestore notice:', e);
+      }
+
+      await sendDepotNotification({
+        id: `notif-form-${dispatchId}`,
+        dispatch: updatedDispatch,
+        eventType: 'FORM_COMPLETED_PENDING_APPROVAL',
+        idCardNumber: savedRecord.idCardNumber,
+        titleAm: 'ፎርምና ፎቶ ተሞልቶ ለሃላፊው ማጽደቂያ ተልኳል',
+        messageAm: `ፖሊስ ያልሆኑ ${savedRecord.fullName} (ንምራ፡ ${savedRecord.serialNumber}) ሙሉ ቅጽ እና ጉርድ ፎቶ በሲስተሙ ተሞልቶ ወደ የስራ ሂደት ሃላፊው ማጽደቂያ ተልኳል፡፡ ሃላፊው ሲያጸድቀው ፕሪንት ተደርጎ ለግምጃ ቤቱ ይገለጻል፡፡`,
+        acknowledgedBy: user?.fullName || savedRecord.registrarName,
+      });
+    }
+
+    return savedRecord;
+  };
+
+  const markDepotRecordPrinted = async (
+    recordId: string,
+    docType: 'idCard' | 'certificate'
+  ): Promise<void> => {
+    const targetRecord = records.find((r) => r.id === recordId);
+    if (!targetRecord) return;
+    const now = new Date().toISOString();
+
+    updateRegistration(recordId, { printedAt: now });
+
+    if (targetRecord.depotDispatchId) {
+      const targetDispatch = depotDispatches.find((d) => d.id === targetRecord.depotDispatchId);
+      if (targetDispatch) {
+        const updatedDispatch: DepotDispatch = {
+          ...targetDispatch,
+          workflowStatus: 'PRINTED_AND_ISSUED',
+          printedAt: now,
+          updatedAt: now,
+        };
+        setDepotDispatches((prev) =>
+          prev.map((d) => (d.id === targetDispatch.id ? updatedDispatch : d))
+        );
+        try {
+          await setDoc(
+            doc(db, 'depot_dispatches', targetDispatch.id),
+            sanitizeForFirestore({ workflowStatus: 'PRINTED_AND_ISSUED', printedAt: now, updatedAt: now }),
+            { merge: true }
+          );
+        } catch {}
+
+        await sendDepotNotification({
+          id: `notif-print-${targetDispatch.id}-${docType}`,
+          dispatch: updatedDispatch,
+          eventType: 'PRINTED_AND_ISSUED',
+          idCardNumber: targetRecord.idCardNumber,
+          titleAm: `${docType === 'idCard' ? 'መታወቂያ ካርድ' : 'የምዝገባ ሰርቲፊኬት'} ፕሪንት ተደርጎ ተሰጥቷል`,
+          messageAm: `የ${targetRecord.fullName} (${targetRecord.idCardNumber} | ንምራ፡ ${targetRecord.serialNumber}) ${docType === 'idCard' ? 'የኤቲኤም መታወቂያ ካርድ' : 'ኦፊሴላዊ ሰርቲፊኬት'} በትክክል ፕሪንት ተደርጎ ተሰጥቷል፡፡`,
+          acknowledgedBy: user?.fullName || 'የመሳሪያ መታወቂያ ሲስተም',
+        });
+      }
+    }
+  };
+
   const approveRegistration = (id: string, approverName?: string, notes?: string) => {
     const now = new Date().toISOString();
+    const targetRecord = records.find(r => r.id === id);
     const updates = {
       status: 'የጸደቀ' as const,
       approvedAt: now,
@@ -1102,10 +1626,42 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     try {
       setDoc(doc(db, 'firearms_records', id), sanitizeForFirestore(updates), { merge: true }).catch(() => {});
     } catch {}
+
+    // If linked to a Depot dispatch (e.g., Non-Police civilian flow), notify Depot that Manager approved!
+    if (targetRecord?.depotDispatchId) {
+      const targetDispatch = depotDispatches.find(d => d.id === targetRecord.depotDispatchId);
+      if (targetDispatch) {
+        const updatedDispatch: DepotDispatch = {
+          ...targetDispatch,
+          workflowStatus: 'APPROVED_READY_TO_PRINT',
+          officialApprovedAt: now,
+          updatedAt: now,
+        };
+        setDepotDispatches(prev =>
+          prev.map(d => (d.id === targetDispatch.id ? updatedDispatch : d))
+        );
+        setDoc(
+          doc(db, 'depot_dispatches', targetDispatch.id),
+          sanitizeForFirestore({ workflowStatus: 'APPROVED_READY_TO_PRINT', officialApprovedAt: now, updatedAt: now }),
+          { merge: true }
+        ).catch(() => {});
+
+        sendDepotNotification({
+          id: `notif-approved-${targetDispatch.id}`,
+          dispatch: updatedDispatch,
+          eventType: 'OFFICIAL_APPROVED_READY',
+          idCardNumber: targetRecord.idCardNumber,
+          titleAm: 'በሃላፊው ጸድቋል — ፕሪንት ለማድረግ ዝግጁ ነው',
+          messageAm: `የ${targetRecord.fullName} (መታወቂያ ቁጥር፡ ${targetRecord.idCardNumber} | ንምራ፡ ${targetRecord.serialNumber}) የጦር መሳሪያ ምዝገባ በየስራ ሂደት ሃላፊው (${updates.approvedBy}) በይፋ ጸድቋል፤ ፕሪንት ማድረግ ተፈቅዷል፡፡`,
+          acknowledgedBy: updates.approvedBy,
+        }).catch(() => {});
+      }
+    }
   };
 
   const rejectRegistration = (id: string, reason: string) => {
     const now = new Date().toISOString();
+    const targetRecord = records.find(r => r.id === id);
     const updates = {
       status: 'የተከለከለ' as const,
       rejectionReason: reason,
@@ -1131,6 +1687,36 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     try {
       setDoc(doc(db, 'firearms_records', id), sanitizeForFirestore(updates), { merge: true }).catch(() => {});
     } catch {}
+
+    if (targetRecord?.depotDispatchId) {
+      const targetDispatch = depotDispatches.find(d => d.id === targetRecord.depotDispatchId);
+      if (targetDispatch) {
+        const updatedDispatch: DepotDispatch = {
+          ...targetDispatch,
+          workflowStatus: 'REJECTED',
+          notes: reason,
+          updatedAt: now,
+        };
+        setDepotDispatches(prev =>
+          prev.map(d => (d.id === targetDispatch.id ? updatedDispatch : d))
+        );
+        setDoc(
+          doc(db, 'depot_dispatches', targetDispatch.id),
+          sanitizeForFirestore({ workflowStatus: 'REJECTED', notes: reason, updatedAt: now }),
+          { merge: true }
+        ).catch(() => {});
+
+        sendDepotNotification({
+          id: `notif-rejected-${targetDispatch.id}`,
+          dispatch: updatedDispatch,
+          eventType: 'REJECTED_BY_OFFICIAL',
+          idCardNumber: targetRecord.idCardNumber,
+          titleAm: 'በስራ ሂደት ሃላፊው ተመልሷል / ውድቅ ተደርጓል',
+          messageAm: `የ${targetRecord.fullName} (ንምራ፡ ${targetRecord.serialNumber}) ሰነድ በሃላፊው አልጸደቀም። ምክንያት፡ ${reason}`,
+          acknowledgedBy: user?.fullName || 'የስራ ሂደት ሃላፊ',
+        }).catch(() => {});
+      }
+    }
   };
 
   const suspendRegistration = (id: string, reason: string) => {
@@ -1548,6 +2134,14 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         reissueFirearm,
         getNextIdCardNumber,
         getNextCertNumber,
+        depotDispatches,
+        depotNotifications,
+        depotConfig,
+        updateDepotConfig,
+        receiveDepotDispatch,
+        acknowledgePoliceDispatch,
+        completeNonPoliceDispatchRegistration,
+        markDepotRecordPrinted,
       }}
     >
       {children}

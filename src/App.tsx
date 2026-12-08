@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { SystemProvider, useSystem } from './context/SystemContext.tsx';
-import { FirearmRegistration } from './types/index.ts';
+import { FirearmRegistration, DepotDispatch } from './types/index.ts';
 import { LoginForm } from './components/LoginForm.tsx';
 import { Navbar } from './components/Navbar.tsx';
 import { Dashboard } from './components/Dashboard.tsx';
 import { RegistrationForm } from './components/RegistrationForm.tsx';
 import { FirearmsList } from './components/FirearmsList.tsx';
 import { ApprovalQueue } from './components/ApprovalQueue.tsx';
+import { DepotBridgeView } from './components/DepotBridgeView.tsx';
 import { SystemSettings } from './components/SystemSettings.tsx';
 import { IdCardView } from './components/IdCardView.tsx';
 import { CertificateView } from './components/CertificateView.tsx';
@@ -19,6 +20,7 @@ type AppView =
   | 'newRegistration' 
   | 'records' 
   | 'approvals' 
+  | 'depotBridge'
   | 'settings' 
   | 'documentation'
   | 'viewIdCard' 
@@ -26,9 +28,10 @@ type AppView =
   | 'editRegistration';
 
 const MainApp: React.FC = () => {
-  const { user, records, branding } = useSystem();
+  const { user, records, branding, markDepotRecordPrinted } = useSystem();
   const [currentView, setCurrentView] = useState<AppView>('dashboard');
   const [activeRecord, setActiveRecord] = useState<FirearmRegistration | null>(null);
+  const [activeDepotDispatch, setActiveDepotDispatch] = useState<DepotDispatch | null>(null);
   const [verifyIdParam] = useState<string | null>(() => {
     try {
       return new URLSearchParams(window.location.search).get('verify');
@@ -61,13 +64,19 @@ const MainApp: React.FC = () => {
     return <LoginForm />;
   }
 
+  const liveActiveRecord = activeRecord
+    ? records.find((r) => r.id === activeRecord.id) || activeRecord
+    : null;
+
   // Handlers
   const handleSelectRecord = (record: FirearmRegistration, targetView: 'idCard' | 'certificate') => {
+    setActiveDepotDispatch(null);
     setActiveRecord(record);
     setCurrentView(targetView === 'idCard' ? 'viewIdCard' : 'viewCertificate');
   };
 
   const handleEditRecord = (record: FirearmRegistration) => {
+    setActiveDepotDispatch(null);
     setActiveRecord(record);
     setCurrentView('editRegistration');
   };
@@ -76,6 +85,7 @@ const MainApp: React.FC = () => {
     savedRecord: FirearmRegistration, 
     targetView: 'idCard' | 'certificate'
   ) => {
+    setActiveDepotDispatch(null);
     setActiveRecord(savedRecord);
     setCurrentView(targetView === 'idCard' ? 'viewIdCard' : 'viewCertificate');
   };
@@ -89,6 +99,7 @@ const MainApp: React.FC = () => {
           onNavigate={(view) => {
             setCurrentView(view);
             setActiveRecord(null);
+            setActiveDepotDispatch(null);
           }}
         />
       </div>
@@ -99,23 +110,45 @@ const MainApp: React.FC = () => {
         {currentView === 'dashboard' && (
           <Dashboard
             onNavigateToRecord={handleSelectRecord}
-            onNavigateToNew={() => setCurrentView('newRegistration')}
+            onNavigateToNew={() => {
+              setActiveDepotDispatch(null);
+              setCurrentView('newRegistration');
+            }}
             onNavigateToApprovals={() => setCurrentView('approvals')}
+            onNavigateToDepot={() => setCurrentView('depotBridge')}
           />
         )}
 
-        {/* VIEW 2: NEW REGISTRATION */}
+        {/* VIEW: DEPOT & POLICE DIGITAL ID BRIDGE */}
+        {currentView === 'depotBridge' && (
+          <DepotBridgeView
+            onOpenRecord={handleSelectRecord}
+            onCompleteNonPoliceForm={(dispatch) => {
+              setActiveDepotDispatch(dispatch);
+              setActiveRecord(null);
+              setCurrentView('newRegistration');
+            }}
+            onNavigateApprovals={() => setCurrentView('approvals')}
+          />
+        )}
+
+        {/* VIEW 2: NEW REGISTRATION (ALSO USED FOR NON-POLICE DEPOT FORM COMPLETION) */}
         {currentView === 'newRegistration' && (
           <RegistrationForm
+            depotDispatch={activeDepotDispatch}
             onSuccess={handleRegistrationSuccess}
-            onCancel={() => setCurrentView('dashboard')}
+            onCancel={() => {
+              const cameFromDepot = Boolean(activeDepotDispatch);
+              setActiveDepotDispatch(null);
+              setCurrentView(cameFromDepot ? 'depotBridge' : 'dashboard');
+            }}
           />
         )}
 
         {/* VIEW 3: EDIT EXISTING RECORD */}
-        {currentView === 'editRegistration' && activeRecord && (
+        {currentView === 'editRegistration' && liveActiveRecord && (
           <RegistrationForm
-            initialData={activeRecord}
+            initialData={liveActiveRecord}
             onSuccess={handleRegistrationSuccess}
             onCancel={() => setCurrentView('records')}
           />
@@ -149,7 +182,7 @@ const MainApp: React.FC = () => {
         )}
 
         {/* VIEW 7: ATM-SIZED ID CARD (FRONT & BACK) */}
-        {currentView === 'viewIdCard' && activeRecord && (
+        {currentView === 'viewIdCard' && liveActiveRecord && (
           <div className="space-y-6">
             <div className="no-print flex items-center justify-between border-b border-slate-800 pb-4">
               <button
@@ -170,17 +203,18 @@ const MainApp: React.FC = () => {
             </div>
 
             <IdCardView
-              registration={activeRecord}
+              registration={liveActiveRecord}
               branding={branding}
               isApprover={user.role === 'OFFICIAL'}
               onEdit={() => setCurrentView('editRegistration')}
               showPrintActions={true}
+              onPrinted={() => markDepotRecordPrinted(liveActiveRecord.id, 'idCard')}
             />
           </div>
         )}
 
         {/* VIEW 8: A4 REGISTRATION CERTIFICATE */}
-        {currentView === 'viewCertificate' && activeRecord && (
+        {currentView === 'viewCertificate' && liveActiveRecord && (
           <div className="space-y-6">
             <div className="no-print flex items-center justify-between border-b border-slate-800 pb-4">
               <button
@@ -201,10 +235,11 @@ const MainApp: React.FC = () => {
             </div>
 
             <CertificateView
-              registration={activeRecord}
+              registration={liveActiveRecord}
               branding={branding}
               onBack={() => setCurrentView('records')}
               showActions={true}
+              onPrinted={() => markDepotRecordPrinted(liveActiveRecord.id, 'certificate')}
             />
           </div>
         )}

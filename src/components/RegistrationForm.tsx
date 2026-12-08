@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useSystem } from '../context/SystemContext.tsx';
-import { FirearmOwnership, FirearmMechanism, FirearmRegistration } from '../types/index.ts';
+import { FirearmOwnership, FirearmMechanism, FirearmRegistration, DepotDispatch } from '../types/index.ts';
 import { 
   FileText, 
   Camera, 
@@ -12,7 +12,9 @@ import {
   Shield, 
   Printer, 
   Sparkles,
-  HelpCircle
+  HelpCircle,
+  AlertTriangle,
+  Warehouse
 } from 'lucide-react';
 import { PhotoStudioModal } from './PhotoStudioModal.tsx';
 import { SignatureModal } from './SignatureModal.tsx';
@@ -21,17 +23,20 @@ import { DEFAULT_SAMPLE_PHOTO, DEFAULT_REGISTRAR_SIGNATURE } from '../utils/asse
 interface RegistrationFormProps {
   onSuccess: (savedRecord: FirearmRegistration, targetView: 'idCard' | 'certificate') => void;
   initialData?: FirearmRegistration | null;
+  depotDispatch?: DepotDispatch | null;
   onCancel?: () => void;
 }
 
 export const RegistrationForm: React.FC<RegistrationFormProps> = ({
   onSuccess,
   initialData,
+  depotDispatch,
   onCancel,
 }) => {
   const { 
     addRegistration, 
-    updateRegistration, 
+    updateRegistration,
+    completeNonPoliceDispatchRegistration,
     getNextIdCardNumber, 
     getNextCertNumber, 
     branding, 
@@ -40,30 +45,30 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
   } = useSystem();
 
   // Form Fields State
-  const [fullName, setFullName] = useState(initialData?.fullName || '');
-  const [phoneNumber, setPhoneNumber] = useState(initialData?.phoneNumber || '');
-  const [region, setRegion] = useState(initialData?.region || 'ቤኒሻንጉል ጉሙዝ');
-  const [zone, setZone] = useState(initialData?.zone || 'አሶሳ ዞን');
-  const [woreda, setWoreda] = useState(initialData?.woreda || 'አሶሳ ከተማ');
-  const [kebele, setKebele] = useState(initialData?.kebele || '');
-  const [houseNumber, setHouseNumber] = useState(initialData?.houseNumber || '');
-  const [nationality, setNationality] = useState(initialData?.nationality || 'ኢትዮጵያዊ');
-  const [age, setAge] = useState<number | ''>(initialData?.age || 35);
-  const [occupation, setOccupation] = useState(initialData?.occupation || '');
-  const [positionRole, setPositionRole] = useState(initialData?.positionRole || '');
-  const [nationalIdNumber, setNationalIdNumber] = useState(initialData?.nationalIdNumber || '');
-  const [nationalIdIssueDate, setNationalIdIssueDate] = useState(initialData?.nationalIdIssueDate || '2016-01-10');
+  const [fullName, setFullName] = useState(initialData?.fullName || depotDispatch?.fullName || '');
+  const [phoneNumber, setPhoneNumber] = useState(initialData?.phoneNumber || depotDispatch?.phoneNumber || '');
+  const [region, setRegion] = useState(initialData?.region || depotDispatch?.region || 'ቤኒሻንጉል ጉሙዝ');
+  const [zone, setZone] = useState(initialData?.zone || depotDispatch?.zone || 'አሶሳ ዞን');
+  const [woreda, setWoreda] = useState(initialData?.woreda || depotDispatch?.woreda || 'አሶሳ ከተማ');
+  const [kebele, setKebele] = useState(initialData?.kebele || depotDispatch?.kebele || '');
+  const [houseNumber, setHouseNumber] = useState(initialData?.houseNumber || depotDispatch?.houseNumber || '');
+  const [nationality, setNationality] = useState(initialData?.nationality || depotDispatch?.nationality || 'ኢትዮጵያዊ');
+  const [age, setAge] = useState<number | ''>(initialData?.age || depotDispatch?.age || 35);
+  const [occupation, setOccupation] = useState(initialData?.occupation || depotDispatch?.occupation || '');
+  const [positionRole, setPositionRole] = useState(initialData?.positionRole || depotDispatch?.positionRole || '');
+  const [nationalIdNumber, setNationalIdNumber] = useState(initialData?.nationalIdNumber || depotDispatch?.nationalIdNumber || '');
+  const [nationalIdIssueDate, setNationalIdIssueDate] = useState(initialData?.nationalIdIssueDate || depotDispatch?.nationalIdIssueDate || '2016-01-10');
 
   // Firearm Details
-  const [firearmType, setFirearmType] = useState(initialData?.firearmType || 'ክላሽንኮቭ (AK-47)');
-  const [serialNumber, setSerialNumber] = useState(initialData?.serialNumber || '');
-  const [weaponCode, setWeaponCode] = useState(initialData?.weaponCode || '');
-  const [bulletCount, setBulletCount] = useState<number | ''>(initialData?.bulletCount ?? 30);
-  const [magazineCount, setMagazineCount] = useState<number | ''>(initialData?.magazineCount ?? 2);
-  const [ownership, setOwnership] = useState<FirearmOwnership>(initialData?.ownership || 'የግል');
-  const [mechanism, setMechanism] = useState<FirearmMechanism>(initialData?.mechanism || 'አውቶማቲክ');
-  const [countryOfOrigin, setCountryOfOrigin] = useState(initialData?.countryOfOrigin || 'ሩሲያ');
-  const [manufactureYear, setManufactureYear] = useState(initialData?.manufactureYear || '1990');
+  const [firearmType, setFirearmType] = useState(initialData?.firearmType || depotDispatch?.firearmType || 'ክላሽንኮቭ (AK-47)');
+  const [serialNumber, setSerialNumber] = useState(initialData?.serialNumber || depotDispatch?.serialNumber || '');
+  const [weaponCode, setWeaponCode] = useState(initialData?.weaponCode || depotDispatch?.weaponCode || '');
+  const [bulletCount, setBulletCount] = useState<number | ''>(initialData?.bulletCount ?? depotDispatch?.bulletCount ?? 30);
+  const [magazineCount, setMagazineCount] = useState<number | ''>(initialData?.magazineCount ?? depotDispatch?.magazineCount ?? 2);
+  const [ownership, setOwnership] = useState<FirearmOwnership>(initialData?.ownership || depotDispatch?.ownership || 'የግል');
+  const [mechanism, setMechanism] = useState<FirearmMechanism>(initialData?.mechanism || depotDispatch?.mechanism || 'አውቶማቲክ');
+  const [countryOfOrigin, setCountryOfOrigin] = useState(initialData?.countryOfOrigin || depotDispatch?.countryOfOrigin || 'ሩሲያ');
+  const [manufactureYear, setManufactureYear] = useState(initialData?.manufactureYear || depotDispatch?.manufactureYear || '1990');
 
   // Dates and Places
   const [registrationPlace, setRegistrationPlace] = useState(initialData?.registrationPlace || 'አሶሳ');
@@ -78,8 +83,15 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
   });
 
   // Media
-  const [photoUrl, setPhotoUrl] = useState<string>(initialData?.photoUrl || DEFAULT_SAMPLE_PHOTO);
-  const [ownerSignature, setOwnerSignature] = useState<string>(initialData?.ownerSignature || '');
+  const [photoUrl, setPhotoUrl] = useState<string>(initialData?.photoUrl || depotDispatch?.photoUrl || DEFAULT_SAMPLE_PHOTO);
+  const [hasAddedCustomPhoto, setHasAddedCustomPhoto] = useState<boolean>(
+    Boolean(
+      (initialData?.photoUrl && initialData.photoUrl !== DEFAULT_SAMPLE_PHOTO) ||
+      (depotDispatch?.photoUrl && depotDispatch.photoUrl !== DEFAULT_SAMPLE_PHOTO) ||
+      !depotDispatch
+    )
+  );
+  const [ownerSignature, setOwnerSignature] = useState<string>(initialData?.ownerSignature || depotDispatch?.ownerSignature || '');
   const [registrarSignature, setRegistrarSignature] = useState<string>(
     initialData?.registrarSignature || DEFAULT_REGISTRAR_SIGNATURE
   );
@@ -120,7 +132,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
     }
   };
 
-  const handleSubmit = (e: React.FormEvent, targetAction: 'idCard' | 'certificate') => {
+  const handleSubmit = async (e: React.FormEvent, targetAction: 'idCard' | 'certificate') => {
     e.preventDefault();
 
     if (!fullName.trim()) {
@@ -129,6 +141,11 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
     }
     if (!serialNumber.trim()) {
       alert('እባክዎ የመሳሪያውን ንምራ ቁጥር (Serial Number) ያስገቡ!');
+      return;
+    }
+    if (depotDispatch?.recipientCategory === 'NON_POLICE' && !hasAddedCustomPhoto) {
+      alert('ፖሊስ ያልሆኑ በግል መታወቂያ የተላኩ ስለሆኑ እባክዎ በቅድሚያ 3x4 ጉርድ ፎቶ ይጨምሩ!');
+      setIsPhotoModalOpen(true);
       return;
     }
 
@@ -203,6 +220,41 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
         registrarSignature: registrarSignature || DEFAULT_REGISTRAR_SIGNATURE,
       };
       onSuccess(updated, targetAction);
+    } else if (depotDispatch) {
+      const saved = await completeNonPoliceDispatchRegistration(depotDispatch.id, {
+        fullName,
+        phoneNumber,
+        region,
+        zone,
+        woreda,
+        kebele,
+        houseNumber,
+        nationality,
+        age: Number(age) || 30,
+        occupation,
+        positionRole,
+        nationalIdNumber,
+        nationalIdIssueDate,
+        firearmType,
+        serialNumber,
+        weaponCode,
+        bulletCount: Number(bulletCount) || 0,
+        magazineCount: Number(magazineCount) || 1,
+        ownership,
+        mechanism,
+        countryOfOrigin,
+        manufactureYear,
+        registrationPlace,
+        registrationDate,
+        expiryDate,
+        photoUrl,
+        ownerSignature: ownerSignature || DEFAULT_REGISTRAR_SIGNATURE,
+        registrarName,
+        registrarSignature: registrarSignature || DEFAULT_REGISTRAR_SIGNATURE,
+        approverName: 'ኮማንደር መንግስቱ በቀለ',
+        approverSignature: branding.defaultApproverSignature,
+      });
+      onSuccess(saved, targetAction);
     } else {
       const saved = addRegistration({
         fullName,
@@ -243,6 +295,21 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
 
   return (
     <div className="mx-auto max-w-4xl rounded-3xl border border-slate-800 bg-slate-900/90 p-6 md:p-8 shadow-2xl backdrop-blur-md">
+      {depotDispatch && (
+        <div className="mb-5 flex items-start gap-3 rounded-2xl border-2 border-amber-500/60 bg-amber-950/35 p-4 text-xs text-amber-200 shadow-lg">
+          <Warehouse className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-black text-amber-300">
+                ከግምጃ ቤት የተላከ (ፖሊስ ያልሆነ — በግል መታወቂያ): {depotDispatch.dispatchNumber}
+              </span>
+            </div>
+            <p className="leading-relaxed">
+              ቀጥታ ፕሪንት ከማድረግዎ በፊት ሙሉ መረጃውን እና <b>3x4 ጉርድ ፎቶ</b> ጨምረው ቅጹን በመሙላት ለስራ ሂደት ሃላፊው መላክ አለብዎት። ሃላፊው ሲያጸድቀው ፕሪንት ማድረግ ይችላሉ፣ ለግምጃ ቤቱም በራስ-ሰር ይገለጻል፡፡
+            </p>
+          </div>
+        </div>
+      )}
       {/* Header with Title and Auto-Generated Numbers */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between border-b border-slate-800 pb-5 gap-4">
         <div>
@@ -291,7 +358,11 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
           <div className="flex flex-col md:flex-row gap-6">
             {/* Passport Photo Frame & Studio Launcher */}
             <div className="flex flex-col items-center">
-              <div className="relative h-36 w-28 overflow-hidden rounded-xl border-2 border-amber-400/80 bg-slate-900 p-0.5 shadow-xl">
+              <div className={`relative h-36 w-28 overflow-hidden rounded-xl border-2 bg-slate-900 p-0.5 shadow-xl ${
+                depotDispatch && !hasAddedCustomPhoto
+                  ? 'border-rose-500 ring-2 ring-rose-500/40 animate-pulse'
+                  : 'border-amber-400/80'
+              }`}>
                 <img
                   src={photoUrl}
                   alt="Passport 3x4"
@@ -309,9 +380,13 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
               <button
                 type="button"
                 onClick={() => setIsPhotoModalOpen(true)}
-                className="mt-2 flex items-center gap-1.5 rounded-lg bg-amber-500/20 px-3 py-1 text-xs font-bold text-amber-400 border border-amber-500/40 hover:bg-amber-500/30 cursor-pointer"
+                className={`mt-2 flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold border cursor-pointer ${
+                  depotDispatch && !hasAddedCustomPhoto
+                    ? 'bg-rose-600 text-white border-rose-400 shadow'
+                    : 'bg-amber-500/20 text-amber-400 border-amber-500/40 hover:bg-amber-500/30'
+                }`}
               >
-                <Camera className="h-3.5 w-3.5" /> ፎቶ ቀይር (3x4)
+                <Camera className="h-3.5 w-3.5" /> {depotDispatch && !hasAddedCustomPhoto ? 'ፎቶ ጨምር (ግዴታ *)' : 'ፎቶ ቀይር (3x4)'}
               </button>
               <span className="mt-1 text-[9px] text-slate-500 text-center max-w-[120px]">
                 መታወቂያው ላይ የገባው ፎቶ ሰርቲፊኬቱ ላይም ይገባል
@@ -952,7 +1027,10 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
       <PhotoStudioModal
         isOpen={isPhotoModalOpen}
         onClose={() => setIsPhotoModalOpen(false)}
-        onPhotoSelected={(newPhoto) => setPhotoUrl(newPhoto)}
+        onPhotoSelected={(newPhoto) => {
+          setPhotoUrl(newPhoto);
+          setHasAddedCustomPhoto(true);
+        }}
         currentPhoto={photoUrl}
       />
 

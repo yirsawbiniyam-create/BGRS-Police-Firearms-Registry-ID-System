@@ -9,6 +9,7 @@ interface CertificateViewProps {
   branding: SystemBranding;
   onBack?: () => void;
   showActions?: boolean;
+  onPrinted?: () => void;
 }
 
 export const CertificateView: React.FC<CertificateViewProps> = ({
@@ -16,6 +17,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
   branding,
   onBack,
   showActions = true,
+  onPrinted,
 }) => {
   const [certQrUrl, setCertQrUrl] = useState<string>('');
   const [showLifecycleModal, setShowLifecycleModal] = useState<boolean>(false);
@@ -53,6 +55,8 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
   }, [verificationUrl, registration.idCardNumber, isApproved]);
 
   const handlePrint = () => {
+    if (!isApproved) return;
+    if (onPrinted) onPrinted();
     window.print();
   };
 

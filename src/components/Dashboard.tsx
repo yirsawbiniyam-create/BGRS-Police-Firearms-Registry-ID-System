@@ -15,7 +15,8 @@ import {
   Printer, 
   Search, 
   ArrowUpRight,
-  Sparkles
+  Sparkles,
+  Warehouse
 } from 'lucide-react';
 import { FirearmRegistration } from '../types/index.ts';
 
@@ -23,16 +24,25 @@ interface DashboardProps {
   onNavigateToRecord: (record: FirearmRegistration, targetView: 'idCard' | 'certificate') => void;
   onNavigateToNew: () => void;
   onNavigateToApprovals: () => void;
+  onNavigateToDepot?: () => void;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
   onNavigateToRecord,
   onNavigateToNew,
   onNavigateToApprovals,
+  onNavigateToDepot,
 }) => {
-  const { records, branding, user, sendWarningNotice, renewRegistration } = useSystem();
+  const { records, branding, user, sendWarningNotice, renewRegistration, depotDispatches } = useSystem();
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [warningFeedback, setWarningFeedback] = useState<string | null>(null);
+
+  const depotPoliceReady = depotDispatches.filter(
+    (d) => d.recipientCategory === 'POLICE' && (d.workflowStatus === 'ACKNOWLEDGED_READY_TO_PRINT' || d.workflowStatus === 'INCOMING')
+  ).length;
+  const depotNonPoliceNeedsForm = depotDispatches.filter(
+    (d) => d.recipientCategory === 'NON_POLICE' && d.workflowStatus === 'NEEDS_FORM_COMPLETION'
+  ).length;
 
   // Today
   const today = new Date();
@@ -120,6 +130,21 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          {onNavigateToDepot && (
+            <button
+              onClick={onNavigateToDepot}
+              className="flex items-center gap-2 rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-4 py-2.5 text-xs font-bold text-cyan-300 hover:bg-cyan-500/25 transition cursor-pointer"
+            >
+              <Warehouse className="h-4 w-4" />
+              <span>ግምጃ ቤት መቀበያ</span>
+              {(depotPoliceReady > 0 || depotNonPoliceNeedsForm > 0) && (
+                <span className="rounded-full bg-cyan-400 px-2 py-0.5 text-[10px] font-black text-slate-950">
+                  {depotPoliceReady + depotNonPoliceNeedsForm}
+                </span>
+              )}
+            </button>
+          )}
+
           {user?.role === 'OFFICIAL' ? (
             <button
               onClick={onNavigateToApprovals}
@@ -151,6 +176,41 @@ export const Dashboard: React.FC<DashboardProps> = ({
           )}
         </div>
       </div>
+
+      {/* Depot Integration Quick Alert Banner */}
+      {onNavigateToDepot && (depotPoliceReady > 0 || depotNonPoliceNeedsForm > 0) && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-cyan-500/40 bg-gradient-to-r from-cyan-950/40 via-slate-900 to-amber-950/20 p-4 shadow-lg">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+              <Warehouse className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-xs font-black text-cyan-200">
+                ከግምጃ ቤት ሲስተም የደረሱ የመሳሪያ ሪፖርቶች አሉ
+              </h3>
+              <p className="text-[11px] text-slate-300 mt-0.5">
+                {depotPoliceReady > 0 && (
+                  <span className="mr-3 text-emerald-300 font-bold">
+                    • {depotPoliceReady} የፖሊስ ሪፖርት (ቀጥታ ለፕሪንት ዝግጁ)
+                  </span>
+                )}
+                {depotNonPoliceNeedsForm > 0 && (
+                  <span className="text-amber-300 font-bold">
+                    • {depotNonPoliceNeedsForm} ፖሊስ ያልሆኑ (ፎርምና ፎቶ መሙላት የሚፈልጉ)
+                  </span>
+                )}
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={onNavigateToDepot}
+            className="flex items-center justify-center gap-1.5 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-black text-slate-950 hover:bg-cyan-400 transition shrink-0 cursor-pointer"
+          >
+            <span>ግምጃ ቤት መቀበያ ክፈት</span>
+            <ArrowUpRight className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       {/* Warning Feedback Banner */}
       {warningFeedback && (

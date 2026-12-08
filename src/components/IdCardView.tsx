@@ -12,6 +12,7 @@ interface IdCardViewProps {
   onEdit?: () => void;
   showPrintActions?: boolean;
   frontOnly?: boolean;
+  onPrinted?: () => void;
 }
 
 export type PrintLayoutMode = 'foldable' | 'sideBySide' | 'duplex' | 'frontOnly' | 'backOnly';
@@ -23,6 +24,7 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
   onEdit,
   showPrintActions = true,
   frontOnly = false,
+  onPrinted,
 }) => {
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
   const [printLayout, setPrintLayout] = useState<PrintLayoutMode>('foldable');
@@ -70,6 +72,7 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
 
   const handlePrint = (layoutOverride?: PrintLayoutMode) => {
     if (!isApproved) return;
+    if (onPrinted) onPrinted();
     if (layoutOverride) {
       setPrintLayout(layoutOverride);
       setTimeout(() => {
@@ -598,6 +601,16 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
                       ? '• ማሳሰቢያ፡ በኮሚሽነሩ ወይም በሃላፊው እስኪጸድቅ ድረስ ፕሪንት አይደረግም፡፡' 
                       : '• ፊት እና ኋላ በአንድ ጊዜ በኤቲኤም ሳይዝ ፕሪንት ይደረጋል'}
                   </span>
+                  {registration.sourceType === 'DEPOT_POLICE' && (
+                    <span className="rounded bg-blue-500/20 border border-blue-500/40 px-2 py-0.5 text-[10px] font-bold text-blue-300">
+                      ከግምጃ ቤት የጸደቀ የፖሊስ ሪፖርት ({registration.depotDispatchNumber})
+                    </span>
+                  )}
+                  {registration.sourceType === 'DEPOT_NON_POLICE' && (
+                    <span className="rounded bg-amber-500/20 border border-amber-500/40 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                      ከግምጃ ቤት በግል መታወቂያ ({registration.depotDispatchNumber})
+                    </span>
+                  )}
                 </div>
               </div>
             </div>

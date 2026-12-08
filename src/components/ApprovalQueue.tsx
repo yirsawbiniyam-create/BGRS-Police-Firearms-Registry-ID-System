@@ -28,9 +28,13 @@ export const ApprovalQueue: React.FC<ApprovalQueueProps> = ({ onViewRecord }) =>
   const pendingRecords = records.filter((r) => r.status === 'በሂደት ላይ');
   const isOfficialUser = user?.role === 'OFFICIAL';
 
-  const handleApprove = (id: string, name: string) => {
+  const handleApprove = (id: string, name: string, hasDepotLink?: boolean) => {
     approveRegistration(id, user?.fullName, approvalNotes || 'በይፋ ተረጋግጦ ጸድቋል');
-    setActionSuccessMsg(`የ${name} የጦር መሳሪያ ምዝገባ በይፋ ጸድቋል! ፕሪንት ማድረግ ተፈቅዷል፡፡`);
+    setActionSuccessMsg(
+      hasDepotLink
+        ? `የ${name} የጦር መሳሪያ ምዝገባ በይፋ ጸድቋል! ፕሪንት ማድረግ ተፈቅዷል፣ ለግምጃ ቤቱም በቀጥታ ተሳውቋል፡፡`
+        : `የ${name} የጦር መሳሪያ ምዝገባ በይፋ ጸድቋል! ፕሪንት ማድረግ ተፈቅዷል፡፡`
+    );
     setSelectedRecord(null);
     setApprovalNotes('');
     setTimeout(() => setActionSuccessMsg(null), 4000);
@@ -140,6 +144,11 @@ export const ApprovalQueue: React.FC<ApprovalQueueProps> = ({ onViewRecord }) =>
                     <span className="block text-[10px] text-slate-400 font-mono mt-0.5">
                       {r.certNumber}
                     </span>
+                    {r.depotDispatchId && (
+                      <span className="mt-1 inline-block rounded bg-blue-500/20 border border-blue-500/40 px-2 py-0.5 text-[9px] font-bold text-blue-300">
+                        ከግምጃ ቤት ({r.depotDispatchNumber}) • ሲጸድቅ ለግምጃ ቤት ይገለጻል
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -203,7 +212,7 @@ export const ApprovalQueue: React.FC<ApprovalQueueProps> = ({ onViewRecord }) =>
                         መልስ / ከልክል
                       </button>
                       <button
-                        onClick={() => handleApprove(r.id, r.fullName)}
+                        onClick={() => handleApprove(r.id, r.fullName, Boolean(r.depotDispatchId))}
                         className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 px-4 py-2 text-xs font-black text-white shadow-lg hover:from-emerald-500 hover:to-emerald-400 active:scale-[0.98] cursor-pointer"
                       >
                         <UserCheck className="h-4 w-4" />

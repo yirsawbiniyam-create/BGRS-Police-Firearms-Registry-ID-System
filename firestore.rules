@@ -12,8 +12,18 @@ service cloud.firestore {
       allow read, write: if true;
     }
 
-    // System Branding & Config collection (Logos, Flags, Stamps)
+    // System Branding & Config collection (Logos, Flags, Stamps, Depot Config)
     match /system_config/{configId} {
+      allow read, write: if true;
+    }
+
+    // Incoming Firearm Dispatches from Depot / Police Digital ID Bridge
+    match /depot_dispatches/{dispatchId} {
+      allow read, write: if true;
+    }
+
+    // Outgoing Receipt, Approval & Print Notifications back to Depot
+    match /depot_notifications/{notificationId} {
       allow read, write: if true;
     }
 
