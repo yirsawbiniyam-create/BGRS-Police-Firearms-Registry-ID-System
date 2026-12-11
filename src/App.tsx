@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { SystemProvider, useSystem } from './context/SystemContext.tsx';
 import { FirearmRegistration, DepotDispatch } from './types/index.ts';
 import { LoginForm } from './components/LoginForm.tsx';
 import { Navbar } from './components/Navbar.tsx';
 import { Dashboard } from './components/Dashboard.tsx';
+import { PrintQueueView } from './components/PrintQueueView.tsx';
 import { RegistrationForm } from './components/RegistrationForm.tsx';
 import { FirearmsList } from './components/FirearmsList.tsx';
 import { ApprovalQueue } from './components/ApprovalQueue.tsx';
@@ -17,6 +18,7 @@ import { ArrowLeft, IdCard, FileText, Printer, CheckCircle } from 'lucide-react'
 
 type AppView = 
   | 'dashboard' 
+  | 'printQueue'
   | 'newRegistration' 
   | 'records' 
   | 'approvals' 
@@ -30,8 +32,20 @@ type AppView =
 const MainApp: React.FC = () => {
   const { user, records, branding, markDepotRecordPrinted } = useSystem();
   const [currentView, setCurrentView] = useState<AppView>('dashboard');
+  const [settingsInitialTab, setSettingsInitialTab] = useState<'branding' | 'security'>('branding');
   const [activeRecord, setActiveRecord] = useState<FirearmRegistration | null>(null);
   const [activeDepotDispatch, setActiveDepotDispatch] = useState<DepotDispatch | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    if (user.role === 'PRINTER') {
+      setCurrentView('printQueue');
+      setActiveRecord(null);
+      setActiveDepotDispatch(null);
+    } else if (currentView === 'printQueue') {
+      setCurrentView('dashboard');
+    }
+  }, [user?.username, user?.role]);
   const [verifyIdParam] = useState<string | null>(() => {
     try {
       return new URLSearchParams(window.location.search).get('verify');
@@ -68,14 +82,36 @@ const MainApp: React.FC = () => {
     ? records.find((r) => r.id === activeRecord.id) || activeRecord
     : null;
 
+  const isPrinter = user.role === 'PRINTER';
+
+  const isRecordPrintable = (rec: FirearmRegistration | null): boolean => {
+    if (!rec) return false;
+    return (
+      rec.status === 'የጸደቀ' &&
+      !rec.isSurrendered &&
+      new Date(rec.expiryDate) >= new Date()
+    );
+  };
+
+  // Hard RBAC isolation: PRINTER users may ONLY access printQueue, or viewIdCard / viewCertificate of an eligible approved record
+  const effectiveView: AppView = isPrinter
+    ? (currentView === 'viewIdCard' || currentView === 'viewCertificate') && isRecordPrintable(liveActiveRecord)
+      ? currentView
+      : 'printQueue'
+    : currentView;
+
   // Handlers
   const handleSelectRecord = (record: FirearmRegistration, targetView: 'idCard' | 'certificate') => {
+    if (isPrinter && !isRecordPrintable(record)) {
+      return;
+    }
     setActiveDepotDispatch(null);
     setActiveRecord(record);
     setCurrentView(targetView === 'idCard' ? 'viewIdCard' : 'viewCertificate');
   };
 
   const handleEditRecord = (record: FirearmRegistration) => {
+    if (isPrinter) return;
     setActiveDepotDispatch(null);
     setActiveRecord(record);
     setCurrentView('editRegistration');
@@ -95,8 +131,17 @@ const MainApp: React.FC = () => {
       {/* Top Navbar */}
       <div className="no-print">
         <Navbar
-          currentView={currentView}
+          currentView={effectiveView}
           onNavigate={(view) => {
+            if (isPrinter && view !== 'printQueue') {
+              setCurrentView('printQueue');
+              setActiveRecord(null);
+              setActiveDepotDispatch(null);
+              return;
+            }
+            if (view === 'settings') {
+              setSettingsInitialTab('branding');
+            }
             setCurrentView(view);
             setActiveRecord(null);
             setActiveDepotDispatch(null);
@@ -106,8 +151,13 @@ const MainApp: React.FC = () => {
 
       {/* Main Container */}
       <main className="flex-1 px-4 py-6 md:px-8 max-w-7xl mx-auto w-full">
+        {/* VIEW: PRINT-ONLY OPERATOR QUEUE */}
+        {effectiveView === 'printQueue' && (
+          <PrintQueueView onSelectRecord={handleSelectRecord} />
+        )}
+
         {/* VIEW 1: DASHBOARD */}
-        {currentView === 'dashboard' && (
+        {!isPrinter && effectiveView === 'dashboard' && (
           <Dashboard
             onNavigateToRecord={handleSelectRecord}
             onNavigateToNew={() => {
@@ -116,11 +166,15 @@ const MainApp: React.FC = () => {
             }}
             onNavigateToApprovals={() => setCurrentView('approvals')}
             onNavigateToDepot={() => setCurrentView('depotBridge')}
+            onNavigateToSecurity={() => {
+              setSettingsInitialTab('security');
+              setCurrentView('settings');
+            }}
           />
         )}
 
         {/* VIEW: DEPOT & POLICE DIGITAL ID BRIDGE */}
-        {currentView === 'depotBridge' && (
+        {!isPrinter && effectiveView === 'depotBridge' && (
           <DepotBridgeView
             onOpenRecord={handleSelectRecord}
             onCompleteNonPoliceForm={(dispatch) => {
@@ -133,7 +187,7 @@ const MainApp: React.FC = () => {
         )}
 
         {/* VIEW 2: NEW REGISTRATION (ALSO USED FOR NON-POLICE DEPOT FORM COMPLETION) */}
-        {currentView === 'newRegistration' && (
+        {!isPrinter && effectiveView === 'newRegistration' && (
           <RegistrationForm
             depotDispatch={activeDepotDispatch}
             onSuccess={handleRegistrationSuccess}
@@ -146,7 +200,7 @@ const MainApp: React.FC = () => {
         )}
 
         {/* VIEW 3: EDIT EXISTING RECORD */}
-        {currentView === 'editRegistration' && liveActiveRecord && (
+        {!isPrinter && effectiveView === 'editRegistration' && liveActiveRecord && (
           <RegistrationForm
             initialData={liveActiveRecord}
             onSuccess={handleRegistrationSuccess}
@@ -155,7 +209,7 @@ const MainApp: React.FC = () => {
         )}
 
         {/* VIEW 4: MASTER RECORDS FILES */}
-        {currentView === 'records' && (
+        {!isPrinter && effectiveView === 'records' && (
           <FirearmsList
             onSelectRecord={handleSelectRecord}
             onEditRecord={handleEditRecord}
@@ -163,33 +217,34 @@ const MainApp: React.FC = () => {
         )}
 
         {/* VIEW 5: OFFICIAL APPROVAL QUEUE */}
-        {currentView === 'approvals' && (
+        {!isPrinter && effectiveView === 'approvals' && (
           <ApprovalQueue
             onViewRecord={handleSelectRecord}
           />
         )}
 
         {/* VIEW 6: SYSTEM ASSETS & BRANDING SETTINGS */}
-        {currentView === 'settings' && (
-          <SystemSettings />
+        {!isPrinter && effectiveView === 'settings' && (
+          <SystemSettings initialTab={settingsInitialTab} />
         )}
 
         {/* VIEW: OFFICIAL SYSTEM DOCUMENTATION */}
-        {currentView === 'documentation' && (
+        {!isPrinter && effectiveView === 'documentation' && (
           <SystemDocumentation
             onBack={() => setCurrentView('dashboard')}
           />
         )}
 
         {/* VIEW 7: ATM-SIZED ID CARD (FRONT & BACK) */}
-        {currentView === 'viewIdCard' && liveActiveRecord && (
+        {effectiveView === 'viewIdCard' && liveActiveRecord && (
           <div className="space-y-6">
             <div className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
               <button
-                onClick={() => setCurrentView('records')}
+                onClick={() => setCurrentView(isPrinter ? 'printQueue' : 'records')}
                 className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-800 shadow-2xs hover:bg-slate-50 transition cursor-pointer whitespace-nowrap"
               >
-                <ArrowLeft className="h-4 w-4 text-slate-600" /> ወደ ሰነዶች ዝርዝር ተመለስ
+                <ArrowLeft className="h-4 w-4 text-slate-600" />
+                {isPrinter ? 'ወደ ፕሪንት ዝርዝር ተመለስ' : 'ወደ ሰነዶች ዝርዝር ተመለስ'}
               </button>
 
               <div className="flex items-center gap-2">
@@ -206,22 +261,24 @@ const MainApp: React.FC = () => {
               registration={liveActiveRecord}
               branding={branding}
               isApprover={user.role === 'OFFICIAL'}
-              onEdit={() => setCurrentView('editRegistration')}
+              onEdit={isPrinter ? undefined : () => setCurrentView('editRegistration')}
               showPrintActions={true}
+              readOnlyPrintMode={isPrinter}
               onPrinted={() => markDepotRecordPrinted(liveActiveRecord.id, 'idCard')}
             />
           </div>
         )}
 
         {/* VIEW 8: A4 REGISTRATION CERTIFICATE */}
-        {currentView === 'viewCertificate' && liveActiveRecord && (
+        {effectiveView === 'viewCertificate' && liveActiveRecord && (
           <div className="space-y-6">
             <div className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
               <button
-                onClick={() => setCurrentView('records')}
+                onClick={() => setCurrentView(isPrinter ? 'printQueue' : 'records')}
                 className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-800 shadow-2xs hover:bg-slate-50 transition cursor-pointer whitespace-nowrap"
               >
-                <ArrowLeft className="h-4 w-4 text-slate-600" /> ወደ ሰነዶች ዝርዝር ተመለስ
+                <ArrowLeft className="h-4 w-4 text-slate-600" />
+                {isPrinter ? 'ወደ ፕሪንት ዝርዝር ተመለስ' : 'ወደ ሰነዶች ዝርዝር ተመለስ'}
               </button>
 
               <div className="flex items-center gap-2">
@@ -237,8 +294,9 @@ const MainApp: React.FC = () => {
             <CertificateView
               registration={liveActiveRecord}
               branding={branding}
-              onBack={() => setCurrentView('records')}
+              onBack={() => setCurrentView(isPrinter ? 'printQueue' : 'records')}
               showActions={true}
+              readOnlyPrintMode={isPrinter}
               onPrinted={() => markDepotRecordPrinted(liveActiveRecord.id, 'certificate')}
             />
           </div>

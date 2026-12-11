@@ -15,7 +15,11 @@ import {
   EyeOff, 
   Fingerprint,
   CheckCircle2,
-  LockKeyhole
+  LockKeyhole,
+  Printer,
+  UserPlus,
+  Trash2,
+  Power
 } from 'lucide-react';
 
 export const SecuritySettings: React.FC = () => {
@@ -24,6 +28,9 @@ export const SecuritySettings: React.FC = () => {
     credentials, 
     updateAdminCredentials, 
     updateOfficialCredentials, 
+    createPrinterAccount,
+    updatePrinterAccount,
+    deletePrinterAccount,
     resetCredentialsToDefault 
   } = useSystem();
 
@@ -50,6 +57,21 @@ export const SecuritySettings: React.FC = () => {
   const [isResetting, setIsResetting] = useState(false);
   const [resetMessage, setResetMessage] = useState<string | null>(null);
 
+  // Print-Only Operator Creation State
+  const [printerUsername, setPrinterUsername] = useState('');
+  const [printerFullName, setPrinterFullName] = useState('');
+  const [printerTitle, setPrinterTitle] = useState('የመታወቂያ እና ሰርቲፊኬት ፕሪንት ኦፕሬተር');
+  const [printerPassword, setPrinterPassword] = useState('');
+  const [printerConfirmPass, setPrinterConfirmPass] = useState('');
+  const [showPrinterPass, setShowPrinterPass] = useState(false);
+  const [printerLoading, setPrinterLoading] = useState(false);
+  const [printerMessage, setPrinterMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  // Print-Only Operator Inline Password Reset State
+  const [editingPrinterId, setEditingPrinterId] = useState<string | null>(null);
+  const [editPrinterNewPass, setEditPrinterNewPass] = useState('');
+  const [editPrinterLoading, setEditPrinterLoading] = useState(false);
+
   const isAdmin = user?.role === 'ADMIN';
 
   // Calculate password strength
@@ -69,6 +91,7 @@ export const SecuritySettings: React.FC = () => {
 
   const adminPassStrength = getPasswordStrength(adminNewPass);
   const officialPassStrength = getPasswordStrength(officialNewPass);
+  const printerPassStrength = getPasswordStrength(printerPassword);
 
   // Handle Admin Credentials Update
   const handleUpdateAdmin = async (e: React.FormEvent) => {
@@ -161,6 +184,82 @@ export const SecuritySettings: React.FC = () => {
     } finally {
       setOfficialLoading(false);
     }
+  };
+
+  // Handle Create Print-Only Operator
+  const handleCreatePrinter = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPrinterMessage(null);
+
+    if (!printerUsername.trim() || !printerFullName.trim()) {
+      setPrinterMessage({ type: 'error', text: 'እባክዎ የፕሪንት ኦፕሬተሩን ሙሉ ስም እና የተጠቃሚ ስም (Username) ያስገቡ!' });
+      return;
+    }
+
+    if (printerPassword.length < 6) {
+      setPrinterMessage({ type: 'error', text: 'የይለፍ ቃል ቢያንስ 6 ፊደላት ወይም ቁጥሮች ሊኖሩት ይገባል!' });
+      return;
+    }
+
+    if (printerPassword !== printerConfirmPass) {
+      setPrinterMessage({ type: 'error', text: 'የይለፍ ቃል እና ማረጋገጫው አይመሳሰሉም!' });
+      return;
+    }
+
+    setPrinterLoading(true);
+    try {
+      const res = await createPrinterAccount(
+        printerUsername,
+        printerPassword,
+        printerFullName,
+        printerTitle
+      );
+      if (res.success) {
+        setPrinterMessage({ type: 'success', text: res.message });
+        setPrinterUsername('');
+        setPrinterFullName('');
+        setPrinterPassword('');
+        setPrinterConfirmPass('');
+      } else {
+        setPrinterMessage({ type: 'error', text: res.message });
+      }
+    } catch {
+      setPrinterMessage({ type: 'error', text: 'የፕሪንት ኦፕሬተር መለያ ሲከፈት ስህተት ተፈጥሯል፤ እባክዎ እንደገና ይሞክሩ፡፡' });
+    } finally {
+      setPrinterLoading(false);
+    }
+  };
+
+  const handleTogglePrinterActive = async (printerId: string, currentActive: boolean) => {
+    setPrinterMessage(null);
+    const res = await updatePrinterAccount(printerId, { active: !currentActive });
+    setPrinterMessage({ type: res.success ? 'success' : 'error', text: res.message });
+  };
+
+  const handleResetPrinterPass = async (printerId: string) => {
+    if (editPrinterNewPass.trim().length < 6) {
+      setPrinterMessage({ type: 'error', text: 'አዲሱ የይለፍ ቃል ቢያንስ 6 ፊደላት ሊኖሩት ይገባል!' });
+      return;
+    }
+    setEditPrinterLoading(true);
+    try {
+      const res = await updatePrinterAccount(printerId, { newPassword: editPrinterNewPass });
+      setPrinterMessage({ type: res.success ? 'success' : 'error', text: res.message });
+      if (res.success) {
+        setEditingPrinterId(null);
+        setEditPrinterNewPass('');
+      }
+    } finally {
+      setEditPrinterLoading(false);
+    }
+  };
+
+  const handleDeletePrinter = async (printerId: string, username: string) => {
+    if (!confirm(`የፕሪንት ኦፕሬተር መለያ «${username}» በእርግጥ ይሰረዝ?`)) {
+      return;
+    }
+    const res = await deletePrinterAccount(printerId);
+    setPrinterMessage({ type: res.success ? 'success' : 'error', text: res.message });
   };
 
   // Handle Factory Reset
@@ -510,6 +609,281 @@ export const SecuritySettings: React.FC = () => {
                 <span>የሃላፊውን መረጃዎች አድስ (Save Official Changes)</span>
               </button>
             </form>
+          </div>
+        </div>
+      </div>
+
+      {/* ========================================================= */}
+      {/* 2B. PRINT-ONLY OPERATOR ACCOUNTS MANAGEMENT (ADMIN ONLY)  */}
+      {/* ========================================================= */}
+      <div className="rounded-2xl border border-indigo-200 bg-white p-6 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 mb-5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-900 border border-indigo-200">
+              <Printer className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-base font-black text-slate-900 font-serif">
+                3. የፕሪንት ኦፕሬተር መለያ መክፈቻ እና ማስተዳደሪያ (Print-Only Accounts)
+              </h3>
+              <p className="text-xs text-slate-600 mt-0.5">
+                በአድሚኑ የሚከፈት ተጨማሪ ዩዘርኔምና ፓስዎርድ — ገብቶ <b>ለፕሪንት የተዘጋጁትን ዝርዝር ብቻ</b> በማየት <b>መታወቂያ እና ሰርቲፊኬት ብቻ</b> ፕሪንት የሚያደርግ ክፍል
+              </p>
+            </div>
+          </div>
+          <span className="rounded-full bg-indigo-50 px-3 py-1 text-[11px] font-bold text-indigo-900 border border-indigo-200 whitespace-nowrap tabular-nums">
+            {(credentials.printers || []).length} የተከፈቱ የፕሪንት መለያዎች
+          </span>
+        </div>
+
+        {/* Strict Isolation Notice */}
+        <div className="mb-5 rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 text-xs text-slate-700 leading-relaxed">
+          <b className="text-blue-950">የተገደበ የመዳረሻ ህግ (Strict Print-Only Access)፦</b> በዚህ ክፍል የሚከፈት ተጠቃሚ ሲገባ ከፕሪንት ዝርዝር (ለህትመት የደረሱ የጸደቁ ሰነዶች) እና ከመታወቂያ/ሰርቲፊኬት ፕሪንት ገጽ ውጭ ዳሽቦርድ፣ ያልጸደቁ ሰነዶችን፣ አዲስ ምዝገባን፣ የመሳሪያ ቅየራን፣ ግምጃ ቤትን ወይም ቅንብሮችን <b>መክፈትና ማየት አይችልም</b>፡፡
+        </div>
+
+        {printerMessage && (
+          <div className={`mb-5 flex items-center gap-2 rounded-xl p-3.5 text-xs font-bold border ${
+            printerMessage.type === 'success'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+              : 'bg-rose-50 border-rose-200 text-rose-900'
+          }`}>
+            {printerMessage.type === 'success' ? (
+              <Check className="h-4 w-4 shrink-0 text-emerald-700" />
+            ) : (
+              <AlertCircle className="h-4 w-4 shrink-0 text-rose-700" />
+            )}
+            <span>{printerMessage.text}</span>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Create New Print Operator Form */}
+          <form onSubmit={handleCreatePrinter} className="rounded-xl border border-slate-200 bg-slate-50/70 p-5 space-y-3.5 text-xs">
+            <div className="flex items-center gap-2 border-b border-slate-200 pb-2.5 text-sm font-black text-slate-900">
+              <UserPlus className="h-4 w-4 text-blue-900" />
+              <span>አዲስ የፕሪንት ኦፕሬተር ዩዘርኔምና ፓስዎርድ ክፈት</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block font-bold text-slate-800 mb-1">
+                  ሙሉ ስም (Full Name) *
+                </label>
+                <input
+                  type="text"
+                  required
+                  disabled={!isAdmin}
+                  value={printerFullName}
+                  onChange={(e) => setPrinterFullName(e.target.value)}
+                  placeholder="ለምሳሌ፡ ሳጅን ዳዊት አበበ"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100 disabled:text-slate-500"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-800 mb-1">
+                  የተጠቃሚ ስም (Username) *
+                </label>
+                <div className="relative">
+                  <User className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                  <input
+                    type="text"
+                    required
+                    disabled={!isAdmin}
+                    value={printerUsername}
+                    onChange={(e) => setPrinterUsername(e.target.value)}
+                    placeholder="ለምሳሌ፡ printer1"
+                    className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100 disabled:text-slate-500"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label className="block font-bold text-slate-800 mb-1">
+                የስራ ድርሻ / ክፍል (Title)
+              </label>
+              <input
+                type="text"
+                disabled={!isAdmin}
+                value={printerTitle}
+                onChange={(e) => setPrinterTitle(e.target.value)}
+                placeholder="የመታወቂያ እና ሰርቲፊኬት ፕሪንት ኦፕሬተር"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100 disabled:text-slate-500"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block font-bold text-slate-800 mb-1">
+                  የይለፍ ቃል (Password) *
+                </label>
+                <div className="relative">
+                  <LockKeyhole className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                  <input
+                    type={showPrinterPass ? 'text' : 'password'}
+                    required
+                    disabled={!isAdmin}
+                    value={printerPassword}
+                    onChange={(e) => setPrinterPassword(e.target.value)}
+                    placeholder="ቢያንስ 6 ፊደላት"
+                    className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-9 text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100 disabled:text-slate-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPrinterPass(!showPrinterPass)}
+                    className="absolute right-2.5 top-2.5 text-slate-500 hover:text-slate-800 cursor-pointer"
+                  >
+                    {showPrinterPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-800 mb-1">
+                  የይለፍ ቃሉን ያረጋግጡ *
+                </label>
+                <div className="relative">
+                  <LockKeyhole className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                  <input
+                    type={showPrinterPass ? 'text' : 'password'}
+                    required
+                    disabled={!isAdmin}
+                    value={printerConfirmPass}
+                    onChange={(e) => setPrinterConfirmPass(e.target.value)}
+                    placeholder="ደግመው ያስገቡ"
+                    className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100 disabled:text-slate-500"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {printerPassword && (
+              <div className="flex items-center gap-2">
+                <div className="h-1.5 flex-1 rounded-full bg-slate-200 overflow-hidden">
+                  <div className={`h-full ${printerPassStrength.color}`} style={{ width: `${(printerPassStrength.score / 3) * 100}%` }}></div>
+                </div>
+                <span className="text-[10px] font-bold text-slate-600">{printerPassStrength.label}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={printerLoading || !isAdmin}
+              className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-900 py-2.5 text-xs font-black text-white hover:bg-blue-800 transition disabled:opacity-50 cursor-pointer shadow-xs"
+            >
+              {printerLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
+              <span>ተጨማሪ የፕሪንት መለያ ክፈት (Create Print Operator)</span>
+            </button>
+          </form>
+
+          {/* Existing Print Operators List */}
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-5 flex flex-col gap-3">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
+              <span className="text-sm font-black text-slate-900">
+                የተከፈቱ የፕሪንት ኦፕሬተር መለያዎች ዝርዝር
+              </span>
+              <span className="text-[11px] text-slate-500 font-semibold">
+                ፕሪንት ብቻ የተፈቀደላቸው
+              </span>
+            </div>
+
+            {(!credentials.printers || credentials.printers.length === 0) ? (
+              <div className="flex flex-1 flex-col items-center justify-center py-8 text-center text-slate-500 text-xs">
+                <Printer className="h-8 w-8 text-slate-300 mb-2" />
+                <p className="font-bold text-slate-700">እስካሁን የተከፈተ የፕሪንት ኦፕሬተር መለያ የለም</p>
+                <p className="text-[11px] mt-1">በግራ በኩል ባለው ቅጽ አዲስ የፕሪንት ዩዘርኔምና ፓስዎርድ ይክፈቱ፡፡</p>
+              </div>
+            ) : (
+              <div className="space-y-3 max-h-[340px] overflow-y-auto pr-1">
+                {credentials.printers.map((prt) => (
+                  <div
+                    key={prt.id}
+                    className={`rounded-xl border p-3.5 bg-white shadow-2xs transition ${
+                      prt.active !== false ? 'border-slate-200' : 'border-rose-200 bg-rose-50/30'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-slate-900 text-xs">{prt.fullName}</span>
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold border ${
+                            prt.active !== false
+                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                              : 'bg-rose-50 text-rose-800 border-rose-200'
+                          }`}>
+                            {prt.active !== false ? 'ንቁ (Active)' : 'ታግዷል (Disabled)'}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-600 mt-0.5">{prt.title}</div>
+                        <div className="mt-1.5 inline-flex items-center gap-1.5 rounded bg-slate-100 px-2 py-0.5 text-[11px] font-mono font-bold text-blue-950 border border-slate-200">
+                          <span>Username:</span>
+                          <span>{prt.username}</span>
+                        </div>
+                      </div>
+
+                      {isAdmin && (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingPrinterId(editingPrinterId === prt.id ? null : prt.id);
+                              setEditPrinterNewPass('');
+                            }}
+                            title="የይለፍ ቃል ቀይር"
+                            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                          >
+                            ፓስዎርድ ቀይር
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleTogglePrinterActive(prt.id, prt.active !== false)}
+                            title={prt.active !== false ? 'መለያውን አግድ' : 'መለያውን አንቃ'}
+                            className={`rounded-lg border p-1.5 cursor-pointer transition ${
+                              prt.active !== false
+                                ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                                : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                            }`}
+                          >
+                            <Power className="h-3.5 w-3.5" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleDeletePrinter(prt.id, prt.username)}
+                            title="መለያውን ሰርዝ"
+                            className="rounded-lg border border-rose-200 bg-rose-50 p-1.5 text-rose-700 hover:bg-rose-100 cursor-pointer transition"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {isAdmin && editingPrinterId === prt.id && (
+                      <div className="mt-3 pt-3 border-t border-slate-200 flex items-center gap-2">
+                        <input
+                          type="password"
+                          value={editPrinterNewPass}
+                          onChange={(e) => setEditPrinterNewPass(e.target.value)}
+                          placeholder="አዲስ የይለፍ ቃል (ቢያንስ 6 ፊደላት)"
+                          className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-blue-800 focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          disabled={editPrinterLoading}
+                          onClick={() => handleResetPrinterPass(prt.id)}
+                          className="rounded-lg bg-blue-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-800 cursor-pointer whitespace-nowrap disabled:opacity-50"
+                        >
+                          {editPrinterLoading ? '...' : 'አስቀምጥ'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

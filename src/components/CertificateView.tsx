@@ -9,6 +9,7 @@ interface CertificateViewProps {
   branding: SystemBranding;
   onBack?: () => void;
   showActions?: boolean;
+  readOnlyPrintMode?: boolean;
   onPrinted?: () => void;
 }
 
@@ -17,6 +18,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
   branding,
   onBack,
   showActions = true,
+  readOnlyPrintMode = false,
   onPrinted,
 }) => {
   const [certQrUrl, setCertQrUrl] = useState<string>('');
@@ -94,20 +96,22 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            {/* Firearm Lifecycle Button */}
-            <button
-              onClick={() => setShowLifecycleModal(true)}
-              title="መሳሪያ መቀየር፣ ገቢ ማድረግ፣ ጥይትና ካርት መጨመር፣ ወይም ሌላ ማውጣት (መታወቂያ ቁጥሩ እንዳለ ሆኖ)"
-              className="flex items-center gap-1.5 rounded-xl bg-indigo-50 border border-indigo-200 px-3.5 py-2 text-xs font-bold text-indigo-900 transition hover:bg-indigo-100 cursor-pointer shadow-2xs whitespace-nowrap"
-            >
-              <ArrowRightLeft className="h-3.5 w-3.5 text-indigo-700" />
-              <span>ቅየራ / ገቢ / ጥይት</span>
-              {registration.lifecycleHistory && registration.lifecycleHistory.length > 0 && (
-                <span className="rounded-full bg-indigo-700 px-1.5 text-[9px] font-mono text-white">
-                  {registration.lifecycleHistory.length}
-                </span>
-              )}
-            </button>
+            {/* Firearm Lifecycle Button (hidden in Print-Only Operator mode) */}
+            {!readOnlyPrintMode && (
+              <button
+                onClick={() => setShowLifecycleModal(true)}
+                title="መሳሪያ መቀየር፣ ገቢ ማድረግ፣ ጥይትና ካርት መጨመር፣ ወይም ሌላ ማውጣት (መታወቂያ ቁጥሩ እንዳለ ሆኖ)"
+                className="flex items-center gap-1.5 rounded-xl bg-indigo-50 border border-indigo-200 px-3.5 py-2 text-xs font-bold text-indigo-900 transition hover:bg-indigo-100 cursor-pointer shadow-2xs whitespace-nowrap"
+              >
+                <ArrowRightLeft className="h-3.5 w-3.5 text-indigo-700" />
+                <span>ቅየራ / ገቢ / ጥይት</span>
+                {registration.lifecycleHistory && registration.lifecycleHistory.length > 0 && (
+                  <span className="rounded-full bg-indigo-700 px-1.5 text-[9px] font-mono text-white">
+                    {registration.lifecycleHistory.length}
+                  </span>
+                )}
+              </button>
+            )}
 
             {!isApproved && (
               <span className="flex items-center gap-1.5 rounded-xl bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900 border border-amber-300">

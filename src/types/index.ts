@@ -1,4 +1,4 @@
-export type UserRole = 'ADMIN' | 'OFFICIAL' | 'PUBLIC';
+export type UserRole = 'ADMIN' | 'OFFICIAL' | 'PRINTER' | 'PUBLIC';
 
 export interface AuthUser {
   username: string;
@@ -16,9 +16,16 @@ export interface UserCredential {
   updatedAt?: string;
 }
 
+export interface PrinterCredential extends UserCredential {
+  id: string;
+  active: boolean;
+  createdAt?: string;
+}
+
 export interface SystemCredentials {
   admin: UserCredential;
   official: UserCredential;
+  printers?: PrinterCredential[];
 }
 
 export type FirearmOwnership = 'የመንግስት' | 'የግል';
@@ -147,6 +154,9 @@ export interface FirearmRegistration {
   depotApproverName?: string;
   depotApprovedAt?: string;
   printedAt?: string;
+  idCardPrintedAt?: string;
+  certificatePrintedAt?: string;
+  printedBy?: string;
 
   // Surrender & Reissue lifecycle details
   isSurrendered?: boolean;

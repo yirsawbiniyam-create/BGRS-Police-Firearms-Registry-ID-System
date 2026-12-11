@@ -23,6 +23,7 @@ export const DEFAULT_CREDENTIALS: SystemCredentials = {
     fullName: 'ኮማንደር መንግስቱ በቀለ',
     title: 'የወንጀል መከላከል የስራ ሂደት ሃላፊ',
   },
+  printers: [],
 };
 
 /**

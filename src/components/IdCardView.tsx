@@ -12,6 +12,7 @@ interface IdCardViewProps {
   onEdit?: () => void;
   showPrintActions?: boolean;
   frontOnly?: boolean;
+  readOnlyPrintMode?: boolean;
   onPrinted?: () => void;
 }
 
@@ -24,6 +25,7 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
   onEdit,
   showPrintActions = true,
   frontOnly = false,
+  readOnlyPrintMode = false,
   onPrinted,
 }) => {
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
@@ -616,22 +618,24 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {/* Lifecycle button */}
-              <button
-                onClick={() => setShowLifecycleModal(true)}
-                title="መሳሪያ መቀየር፣ ገቢ ማድረግ፣ ጥይትና ካርት መጨመር፣ ወይም ሌላ ማውጣት (መታወቂያ ቁጥሩ እንዳለ ሆኖ)"
-                className="flex items-center gap-1.5 rounded-xl bg-indigo-50 border border-indigo-200 px-3.5 py-2 text-xs font-bold text-indigo-900 transition hover:bg-indigo-100 cursor-pointer shadow-2xs whitespace-nowrap"
-              >
-                <ArrowRightLeft className="h-3.5 w-3.5 text-indigo-700" />
-                <span>ቅየራ / ገቢ / ጥይት</span>
-                {registration.lifecycleHistory && registration.lifecycleHistory.length > 0 && (
-                  <span className="rounded-full bg-indigo-700 px-1.5 text-[9px] font-mono text-white">
-                    {registration.lifecycleHistory.length}
-                  </span>
-                )}
-              </button>
+              {/* Lifecycle button (hidden in Print-Only Operator mode) */}
+              {!readOnlyPrintMode && (
+                <button
+                  onClick={() => setShowLifecycleModal(true)}
+                  title="መሳሪያ መቀየር፣ ገቢ ማድረግ፣ ጥይትና ካርት መጨመር፣ ወይም ሌላ ማውጣት (መታወቂያ ቁጥሩ እንዳለ ሆኖ)"
+                  className="flex items-center gap-1.5 rounded-xl bg-indigo-50 border border-indigo-200 px-3.5 py-2 text-xs font-bold text-indigo-900 transition hover:bg-indigo-100 cursor-pointer shadow-2xs whitespace-nowrap"
+                >
+                  <ArrowRightLeft className="h-3.5 w-3.5 text-indigo-700" />
+                  <span>ቅየራ / ገቢ / ጥይት</span>
+                  {registration.lifecycleHistory && registration.lifecycleHistory.length > 0 && (
+                    <span className="rounded-full bg-indigo-700 px-1.5 text-[9px] font-mono text-white">
+                      {registration.lifecycleHistory.length}
+                    </span>
+                  )}
+                </button>
+              )}
 
-              {onEdit && (
+              {!readOnlyPrintMode && onEdit && (
                 <button
                   onClick={onEdit}
                   className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 transition hover:bg-slate-50 cursor-pointer shadow-2xs whitespace-nowrap"

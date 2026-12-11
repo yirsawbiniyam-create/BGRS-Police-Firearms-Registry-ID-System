@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSystem } from '../context/SystemContext.tsx';
 import { 
   Settings, 
@@ -21,12 +21,20 @@ import {
 import { compressImage } from '../utils/imageCompressor.ts';
 import { SecuritySettings } from './SecuritySettings.tsx';
 
-export const SystemSettings: React.FC = () => {
+interface SystemSettingsProps {
+  initialTab?: 'branding' | 'security';
+}
+
+export const SystemSettings: React.FC<SystemSettingsProps> = ({ initialTab = 'branding' }) => {
   const { branding, updateBranding, resetBrandingToDefaults, firestoreStatus } = useSystem();
-  const [activeTab, setActiveTab] = useState<'branding' | 'security'>('branding');
+  const [activeTab, setActiveTab] = useState<'branding' | 'security'>(initialTab);
   const [phone, setPhone] = useState(branding.contactPhone);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
 
   const handleFileUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
@@ -111,7 +119,7 @@ export const SystemSettings: React.FC = () => {
           }`}
         >
           <KeyRound className="h-4 w-4" />
-          <span>የደህንነት፣ የተጠቃሚዎች እና የይለፍ ቃል ማስተዳደሪያ (Security & Credentials)</span>
+          <span>የደህንነት፣ የተጠቃሚዎች እና የፕሪንት መለያ ማስተዳደሪያ (Security & Accounts)</span>
         </button>
       </div>
 

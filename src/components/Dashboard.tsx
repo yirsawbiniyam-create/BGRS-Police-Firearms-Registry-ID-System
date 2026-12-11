@@ -25,6 +25,7 @@ interface DashboardProps {
   onNavigateToNew: () => void;
   onNavigateToApprovals: () => void;
   onNavigateToDepot?: () => void;
+  onNavigateToSecurity?: () => void;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
@@ -32,6 +33,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onNavigateToNew,
   onNavigateToApprovals,
   onNavigateToDepot,
+  onNavigateToSecurity,
 }) => {
   const { records, branding, user, sendWarningNotice, renewRegistration, depotDispatches } = useSystem();
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
@@ -162,6 +164,16 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 >
                   <Clock className="h-4 w-4 text-amber-700" />
                   <span className="tabular-nums">{pendingCount} ወደ ሃላፊው የተላኩ ሰነዶች</span>
+                </button>
+              )}
+
+              {user?.role === 'ADMIN' && onNavigateToSecurity && (
+                <button
+                  onClick={onNavigateToSecurity}
+                  className="flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-xs font-bold text-indigo-900 hover:bg-indigo-100 transition cursor-pointer whitespace-nowrap shadow-2xs"
+                >
+                  <Printer className="h-4 w-4 text-indigo-700" />
+                  <span>የፕሪንት መለያ ክፈት</span>
                 </button>
               )}
 

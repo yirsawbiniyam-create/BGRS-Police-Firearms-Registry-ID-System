@@ -6,6 +6,7 @@ import {
   UserRole,
   SystemCredentials,
   UserCredential,
+  PrinterCredential,
   DepotDispatch,
   DepotNotification,
   DepotNotificationEventType,
@@ -54,6 +55,9 @@ interface SystemContextType {
   logout: () => void;
   updateAdminCredentials: (newUsername: string, currentPassword: string, newPassword?: string) => Promise<{ success: boolean; message: string }>;
   updateOfficialCredentials: (newUsername: string, newPassword?: string, newFullName?: string, newTitle?: string) => Promise<{ success: boolean; message: string }>;
+  createPrinterAccount: (username: string, password: string, fullName: string, title?: string) => Promise<{ success: boolean; message: string }>;
+  updatePrinterAccount: (printerId: string, updates: { username?: string; newPassword?: string; fullName?: string; title?: string; active?: boolean }) => Promise<{ success: boolean; message: string }>;
+  deletePrinterAccount: (printerId: string) => Promise<{ success: boolean; message: string }>;
   resetCredentialsToDefault: () => Promise<{ success: boolean; message: string }>;
   records: FirearmRegistration[];
   branding: SystemBranding;
@@ -309,6 +313,10 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return null;
     }
   });
+  const userRef = useRef<AuthUser | null>(user);
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
 
   // System Authentication & Credentials State (Salted SHA-256 protected)
   const [credentials, setCredentials] = useState<SystemCredentials>(() => {
@@ -509,11 +517,26 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             } else if (docSnap.id === 'auth_credentials') {
               const credData = docSnap.data();
               if (credData?.admin?.username && credData?.official?.username) {
-                setCredentials(credData as SystemCredentials);
-                idbSet('auth_credentials', credData);
+                const normalizedCreds: SystemCredentials = {
+                  ...(credData as SystemCredentials),
+                  printers: Array.isArray(credData.printers) ? credData.printers : [],
+                };
+                setCredentials(normalizedCreds);
+                idbSet('auth_credentials', normalizedCreds);
                 try {
-                  localStorage.setItem(STORAGE_KEYS.CREDENTIALS, JSON.stringify(credData));
+                  localStorage.setItem(STORAGE_KEYS.CREDENTIALS, JSON.stringify(normalizedCreds));
                 } catch {}
+
+                // Enforce immediate logout if an active PRINTER account was suspended or deleted by Admin
+                const activeSession = userRef.current;
+                if (activeSession?.role === 'PRINTER') {
+                  const matched = (normalizedCreds.printers || []).find(
+                    (p) => p.username.toLowerCase() === activeSession.username.toLowerCase()
+                  );
+                  if (!matched || matched.active === false) {
+                    setUser(null);
+                  }
+                }
               }
             } else if (docSnap.id === 'depot_integration') {
               const cfgData = docSnap.data() as Partial<DepotIntegrationConfig>;
@@ -859,7 +882,36 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
     }
 
-    // 4. Record Failed Attempt and apply brute force lockout penalty if exceeded
+    // 4. Verify Print-Only Operator Account(s)
+    const printers = credentials.printers || [];
+    const matchedPrinter = printers.find(
+      (p) => p.username.toLowerCase() === cleanUser.toLowerCase()
+    );
+    if (matchedPrinter) {
+      let isMatch = false;
+      if (matchedPrinter.passwordHash && matchedPrinter.salt) {
+        isMatch = await verifyPassword(cleanPass, matchedPrinter.salt, matchedPrinter.passwordHash);
+      }
+      if (isMatch) {
+        if (matchedPrinter.active === false) {
+          return {
+            success: false,
+            message: 'ይህ የፕሪንት ኦፕሬተር መለያ በአድሚኑ ታግዷል፤ እባክዎ ዋና አድሚኑን ያነጋግሩ፡፡',
+          };
+        }
+        resetFailedAttempts();
+        const printerUser: AuthUser = {
+          username: matchedPrinter.username,
+          role: 'PRINTER',
+          fullName: matchedPrinter.fullName || 'የፕሪንት ኦፕሬተር',
+          title: matchedPrinter.title || 'የመታወቂያ እና ሰርቲፊኬት ፕሪንት ክፍል',
+        };
+        setUser(printerUser);
+        return { success: true, message: 'እንኳን ደህና መጡ! ወደ ፕሪንት መስጫ ክፍል በተሳካ ሁኔታ ገብተዋል፡፡' };
+      }
+    }
+
+    // 5. Record Failed Attempt and apply brute force lockout penalty if exceeded
     const newLockout = recordFailedAttempt();
     if (newLockout.isLocked) {
       return {
@@ -892,6 +944,13 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const cleanNewUser = newUsername.trim();
     if (!cleanNewUser) {
       return { success: false, message: 'እባክዎ ትክክለኛ የአድሚን የተጠቃሚ ስም (Username) ያስገቡ!' };
+    }
+
+    const collidesWithOther =
+      cleanNewUser.toLowerCase() === credentials.official.username.toLowerCase() ||
+      (credentials.printers || []).some((p) => p.username.toLowerCase() === cleanNewUser.toLowerCase());
+    if (collidesWithOther) {
+      return { success: false, message: 'ይህ የተጠቃሚ ስም በሌላ መለያ ስለተያዘ እባክዎ የተለየ የተጠቃሚ ስም ይምረጡ!' };
     }
 
     // Verify current password for safety
@@ -969,6 +1028,13 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return { success: false, message: 'እባክዎ የሃላፊውን ትክክለኛ የተጠቃሚ ስም (Username) ያስገቡ!' };
     }
 
+    const collidesWithOther =
+      cleanNewUser.toLowerCase() === credentials.admin.username.toLowerCase() ||
+      (credentials.printers || []).some((p) => p.username.toLowerCase() === cleanNewUser.toLowerCase());
+    if (collidesWithOther) {
+      return { success: false, message: 'ይህ የተጠቃሚ ስም በሌላ መለያ ስለተያዘ እባክዎ የተለየ የተጠቃሚ ስም ይምረጡ!' };
+    }
+
     let newHash = credentials.official.passwordHash;
     let newSalt = credentials.official.salt;
     if (newPassword && newPassword.trim()) {
@@ -1011,6 +1077,166 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return { 
       success: true, 
       message: 'የስራ ሂደት ሃላፊው መለያ እና የይለፍ ቃል በተሳካ ሁኔታ ተቀይሮ ተቀምጧል!' 
+    };
+  };
+
+  // Helper to persist credentials to local state, IndexedDB, localStorage, and Firestore
+  const persistCredentials = async (updatedCreds: SystemCredentials) => {
+    setCredentials(updatedCreds);
+    await idbSet('auth_credentials', updatedCreds);
+    try {
+      localStorage.setItem(STORAGE_KEYS.CREDENTIALS, JSON.stringify(updatedCreds));
+    } catch {}
+    try {
+      await setDoc(doc(db, 'system_config', 'auth_credentials'), sanitizeForFirestore(updatedCreds), { merge: true });
+      setFirestoreStatus('synced');
+    } catch (e) {
+      console.warn('Credentials cloud sync notice:', e);
+    }
+  };
+
+  // Create Print-Only Operator Account - Strictly Admin only
+  const createPrinterAccount = async (
+    username: string,
+    password: string,
+    fullName: string,
+    title?: string
+  ): Promise<{ success: boolean; message: string }> => {
+    if (!user || user.role !== 'ADMIN') {
+      return { success: false, message: 'ይቅርታ፤ ተጨማሪ የፕሪንት ኦፕሬተር መለያ መክፈት የሚችለው ዋና አድሚን ብቻ ነው!' };
+    }
+
+    const cleanUser = username.trim();
+    const cleanPass = password.trim();
+    const cleanName = fullName.trim();
+
+    if (!cleanUser) {
+      return { success: false, message: 'እባክዎ ለፕሪንት ኦፕሬተሩ የተጠቃሚ ስም (Username) ያስገቡ!' };
+    }
+    if (!cleanName) {
+      return { success: false, message: 'እባክዎ የፕሪንት ኦፕሬተሩን ሙሉ ስም ያስገቡ!' };
+    }
+    if (cleanPass.length < 6) {
+      return { success: false, message: 'የይለፍ ቃል ቢያንስ 6 ፊደላት ወይም ቁጥሮች ሊኖሩት ይገባል!' };
+    }
+
+    const existingPrinters = credentials.printers || [];
+    const usernameExists =
+      cleanUser.toLowerCase() === credentials.admin.username.toLowerCase() ||
+      cleanUser.toLowerCase() === credentials.official.username.toLowerCase() ||
+      existingPrinters.some((p) => p.username.toLowerCase() === cleanUser.toLowerCase());
+
+    if (usernameExists) {
+      return { success: false, message: `«${cleanUser}» የሚለው የተጠቃሚ ስም ቀድሞ ስለተያዘ እባክዎ ሌላ የተጠቃሚ ስም ይምረጡ!` };
+    }
+
+    const salt = generateSalt();
+    const passwordHash = await hashPassword(cleanPass, salt);
+    const now = new Date().toISOString();
+
+    const newPrinter: PrinterCredential = {
+      id: `prt-${Date.now()}`,
+      username: cleanUser,
+      passwordHash,
+      salt,
+      fullName: cleanName,
+      title: title?.trim() || 'የመታወቂያ እና ሰርቲፊኬት ፕሪንት ኦፕሬተር',
+      active: true,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    const updatedCreds: SystemCredentials = {
+      ...credentials,
+      printers: [newPrinter, ...existingPrinters],
+    };
+
+    await persistCredentials(updatedCreds);
+
+    return {
+      success: true,
+      message: `የፕሪንት ኦፕሬተር መለያ «${cleanUser}» በተሳካ ሁኔታ ተከፍቷል! ይህ ተጠቃሚ ለፕሪንት የተዘጋጁ ዝርዝሮችን ብቻ በማየት መታወቂያና ሰርቲፊኬት ፕሪንት ማድረግ ይችላል፡፡`,
+    };
+  };
+
+  // Update Print-Only Operator Account (password, username, active status) - Strictly Admin only
+  const updatePrinterAccount = async (
+    printerId: string,
+    updates: { username?: string; newPassword?: string; fullName?: string; title?: string; active?: boolean }
+  ): Promise<{ success: boolean; message: string }> => {
+    if (!user || user.role !== 'ADMIN') {
+      return { success: false, message: 'ይቅርታ፤ የፕሪንት ኦፕሬተሩን መለያ ማስተካከል የሚችለው ዋና አድሚን ብቻ ነው!' };
+    }
+
+    const existingPrinters = credentials.printers || [];
+    const target = existingPrinters.find((p) => p.id === printerId);
+    if (!target) {
+      return { success: false, message: 'የተመረጠው የፕሪንት ኦፕሬተር መለያ አልተገኘም!' };
+    }
+
+    const nextUsername = updates.username !== undefined ? updates.username.trim() : target.username;
+    if (!nextUsername) {
+      return { success: false, message: 'የተጠቃሚ ስም ባዶ መሆን አይችልም!' };
+    }
+
+    const usernameExists =
+      nextUsername.toLowerCase() === credentials.admin.username.toLowerCase() ||
+      nextUsername.toLowerCase() === credentials.official.username.toLowerCase() ||
+      existingPrinters.some((p) => p.id !== printerId && p.username.toLowerCase() === nextUsername.toLowerCase());
+
+    if (usernameExists) {
+      return { success: false, message: `«${nextUsername}» የሚለው የተጠቃሚ ስም በሌላ ሰው ተይዟል!` };
+    }
+
+    let nextHash = target.passwordHash;
+    let nextSalt = target.salt;
+    if (updates.newPassword && updates.newPassword.trim()) {
+      const cleanPass = updates.newPassword.trim();
+      if (cleanPass.length < 6) {
+        return { success: false, message: 'አዲሱ የይለፍ ቃል ቢያንስ 6 ፊደላት ወይም ቁጥሮች ሊኖሩት ይገባል!' };
+      }
+      nextSalt = generateSalt();
+      nextHash = await hashPassword(cleanPass, nextSalt);
+    }
+
+    const updatedPrinter: PrinterCredential = {
+      ...target,
+      username: nextUsername,
+      fullName: updates.fullName !== undefined ? updates.fullName.trim() || target.fullName : target.fullName,
+      title: updates.title !== undefined ? updates.title.trim() || target.title : target.title,
+      active: updates.active !== undefined ? updates.active : target.active,
+      passwordHash: nextHash,
+      salt: nextSalt,
+      updatedAt: new Date().toISOString(),
+    };
+
+    const updatedCreds: SystemCredentials = {
+      ...credentials,
+      printers: existingPrinters.map((p) => (p.id === printerId ? updatedPrinter : p)),
+    };
+
+    await persistCredentials(updatedCreds);
+
+    return {
+      success: true,
+      message: `የፕሪንት ኦፕሬተር መለያ «${updatedPrinter.username}» በተሳካ ሁኔታ ተዘምኗል!`,
+    };
+  };
+
+  // Delete Print-Only Operator Account - Strictly Admin only
+  const deletePrinterAccount = async (printerId: string): Promise<{ success: boolean; message: string }> => {
+    if (!user || user.role !== 'ADMIN') {
+      return { success: false, message: 'ይቅርታ፤ የፕሪንት ኦፕሬተር መለያ መሰረዝ የሚችለው ዋና አድሚን ብቻ ነው!' };
+    }
+    const existingPrinters = credentials.printers || [];
+    const updatedCreds: SystemCredentials = {
+      ...credentials,
+      printers: existingPrinters.filter((p) => p.id !== printerId),
+    };
+    await persistCredentials(updatedCreds);
+    return {
+      success: true,
+      message: 'የፕሪንት ኦፕሬተር መለያው ተሰርዟል፡፡',
     };
   };
 
@@ -1590,7 +1816,13 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (!targetRecord) return;
     const now = new Date().toISOString();
 
-    updateRegistration(recordId, { printedAt: now });
+    const printUpdates: Partial<FirearmRegistration> = {
+      printedAt: now,
+      printedBy: user ? `${user.fullName} (${user.username})` : 'የፕሪንት ክፍል',
+      ...(docType === 'idCard' ? { idCardPrintedAt: now } : { certificatePrintedAt: now }),
+    };
+
+    updateRegistration(recordId, printUpdates);
 
     if (targetRecord.depotDispatchId) {
       const targetDispatch = depotDispatches.find((d) => d.id === targetRecord.depotDispatchId);
@@ -1791,6 +2023,9 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       status: 'የጸደቀ' as const,
       updatedAt: updateTime,
       warningNoticeSent: false,
+      printedAt: '',
+      idCardPrintedAt: '',
+      certificatePrintedAt: '',
     };
 
     setRecords(prev => {
@@ -1969,6 +2204,9 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       isSurrendered: false, // Active in hand
       status: target.status === 'ገቢ የተደረገ' ? 'የጸደቀ' : target.status,
       lastReplacedAt: now,
+      printedAt: '',
+      idCardPrintedAt: '',
+      certificatePrintedAt: '',
       lifecycleHistory: [event, ...(target.lifecycleHistory || [])],
       updatedAt: now,
     };
@@ -2033,6 +2271,9 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       bulletCount: newTotalBullets,
       magazineCount: newTotalMagazines,
       lastAmmoIncreaseAt: now,
+      printedAt: '',
+      idCardPrintedAt: '',
+      certificatePrintedAt: '',
       lifecycleHistory: [event, ...(target.lifecycleHistory || [])],
       updatedAt: now,
     };
@@ -2114,6 +2355,9 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       isSurrendered: false, // Reactivated!
       status: 'የጸደቀ',
       reissuedAt: now,
+      printedAt: '',
+      idCardPrintedAt: '',
+      certificatePrintedAt: '',
       lifecycleHistory: [event, ...(target.lifecycleHistory || [])],
       updatedAt: now,
     };
@@ -2144,6 +2388,9 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         logout,
         updateAdminCredentials,
         updateOfficialCredentials,
+        createPrinterAccount,
+        updatePrinterAccount,
+        deletePrinterAccount,
         resetCredentialsToDefault,
         records,
         branding,

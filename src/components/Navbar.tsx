@@ -14,12 +14,13 @@ import {
   X,
   Sparkles,
   BookOpen,
-  Warehouse
+  Warehouse,
+  Printer
 } from 'lucide-react';
 
 interface NavbarProps {
   currentView: string;
-  onNavigate: (view: 'dashboard' | 'newRegistration' | 'records' | 'approvals' | 'depotBridge' | 'settings' | 'documentation') => void;
+  onNavigate: (view: 'dashboard' | 'printQueue' | 'newRegistration' | 'records' | 'approvals' | 'depotBridge' | 'settings' | 'documentation') => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
@@ -31,9 +32,24 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
     (d) => d.workflowStatus === 'INCOMING' || d.workflowStatus === 'NEEDS_FORM_COMPLETION'
   ).length;
   const isOfficial = user?.role === 'OFFICIAL';
+  const isPrinter = user?.role === 'PRINTER';
 
+  const now = new Date();
+  const readyToPrintCount = records.filter(
+    (r) =>
+      r.status === 'የጸደቀ' &&
+      !r.isSurrendered &&
+      new Date(r.expiryDate) >= now &&
+      (!r.idCardPrintedAt || !r.certificatePrintedAt)
+  ).length;
+
+  // Print-Only Operator strictly sees ONLY the Ready-for-Print Queue!
   // The Official (ሀላፊ / አጽዳቂ) does NOT register new weapons; only inspects and approves completed files!
-  const navItems = isOfficial
+  const navItems = isPrinter
+    ? [
+        { id: 'printQueue', label: 'ለፕሪንት የተዘጋጁ ዝርዝር (Print Queue)', icon: Printer, badge: readyToPrintCount },
+      ]
+    : isOfficial
     ? [
         { id: 'dashboard', label: 'ዳሽቦርድ', icon: BarChart2 },
         { id: 'depotBridge', label: 'ግምጃ ቤት መቀበያ', icon: Warehouse, badge: depotActionCount },
@@ -57,7 +73,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5">
         {/* Brand & Emblem Logo */}
         <div 
-          onClick={() => onNavigate('dashboard')}
+          onClick={() => onNavigate(isPrinter ? 'printQueue' : 'dashboard')}
           className="flex items-center gap-3 cursor-pointer group shrink-0"
         >
           <div className="h-11 w-11 overflow-hidden rounded-full border border-blue-900/20 bg-white transition group-hover:scale-105 shadow-xs">
@@ -111,13 +127,17 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
         {/* User Role Badge & Logout */}
         <div className="hidden lg:flex items-center gap-2.5 shrink-0">
           <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 py-1.5 px-3">
-            <div className={`h-2 w-2 rounded-full ${isOfficial ? 'bg-emerald-600' : 'bg-blue-700'}`}></div>
+            <div className={`h-2 w-2 rounded-full ${isPrinter ? 'bg-indigo-600' : isOfficial ? 'bg-emerald-600' : 'bg-blue-700'}`}></div>
             <div className="flex flex-col text-right">
               <span className="text-[11px] font-extrabold text-slate-900 leading-tight">
                 {user?.fullName}
               </span>
               <span className="text-[10px] font-mono font-semibold text-blue-900 leading-tight">
-                {isOfficial ? `የስራ ሂደት ሃላፊ (${user?.username})` : `መዝጋቢ አድሚን (${user?.username})`}
+                {isPrinter
+                  ? `የፕሪንት ኦፕሬተር (${user?.username})`
+                  : isOfficial
+                  ? `የስራ ሂደት ሃላፊ (${user?.username})`
+                  : `መዝጋቢ አድሚን (${user?.username})`}
               </span>
             </div>
           </div>
