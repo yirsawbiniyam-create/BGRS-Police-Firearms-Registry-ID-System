@@ -123,32 +123,32 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="relative w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs">
+      <div className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+        <div className="flex items-center justify-between border-b border-slate-200 pb-4">
           <div>
-            <h3 className="text-base font-bold text-amber-400">{title}</h3>
-            <p className="text-xs text-slate-400">
+            <h3 className="text-base font-bold text-blue-950">{title}</h3>
+            <p className="text-xs text-slate-600">
               በስክሪኑ ላይ ይፈርሙ ወይም የፊርማ ምስል ይጫኑ
             </p>
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Tab Selection */}
-        <div className="mt-4 flex gap-2 border-b border-slate-800 pb-3">
+        <div className="mt-4 flex gap-2 border-b border-slate-200 pb-3">
           <button
             type="button"
             onClick={() => setMode('draw')}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition ${
+            className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2 text-xs font-bold transition cursor-pointer ${
               mode === 'draw'
-                ? 'bg-amber-500 text-slate-950 font-bold shadow'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                ? 'bg-blue-900 text-white shadow-xs'
+                : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
             }`}
           >
             <Edit3 className="h-4 w-4" /> በእጅ/በጣት ፈርም
@@ -156,10 +156,10 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
           <button
             type="button"
             onClick={() => setMode('upload')}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition ${
+            className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2 text-xs font-bold transition cursor-pointer ${
               mode === 'upload'
-                ? 'bg-amber-500 text-slate-950 font-bold shadow'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                ? 'bg-blue-900 text-white shadow-xs'
+                : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
             }`}
           >
             <Upload className="h-4 w-4" /> የፊርማ ምስል ጫን
@@ -170,7 +170,7 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
         <div className="mt-4 flex flex-col items-center">
           {mode === 'draw' ? (
             <div className="w-full">
-              <div className="relative overflow-hidden rounded-xl border-2 border-amber-500/80 bg-white shadow-inner">
+              <div className="relative overflow-hidden rounded-xl border-2 border-blue-900/70 bg-white shadow-inner">
                 <canvas
                   ref={canvasRef}
                   width={420}
@@ -189,13 +189,13 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
                 </div>
               </div>
               <div className="mt-2 flex justify-between items-center">
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] text-slate-600">
                   ጣትን ወይም ማውዝን በመጠቀም እዚህ ሳጥን ውስጥ ይፈርሙ
                 </span>
                 <button
                   type="button"
                   onClick={initCanvas}
-                  className="inline-flex items-center gap-1 text-xs text-rose-400 hover:text-rose-300"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-rose-700 hover:text-rose-800 cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" /> አጥፋ
                 </button>
@@ -205,7 +205,7 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
             <div className="w-full">
               {uploadedSrc ? (
                 <div className="flex flex-col items-center">
-                  <div className="h-44 w-full overflow-hidden rounded-xl border-2 border-amber-500/80 bg-white p-2 flex items-center justify-center">
+                  <div className="h-44 w-full overflow-hidden rounded-xl border-2 border-blue-900/70 bg-white p-2 flex items-center justify-center">
                     <img
                       src={uploadedSrc}
                       alt="Uploaded Signature"
@@ -222,7 +222,7 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="mt-2 text-xs text-amber-400 underline hover:text-amber-300"
+                    className="mt-2 text-xs font-bold text-blue-900 underline hover:text-blue-700 cursor-pointer"
                   >
                     ሌላ ፊርማ ምረጥ
                   </button>
@@ -230,10 +230,10 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
               ) : (
                 <div
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex h-44 w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-700 bg-slate-800/50 p-6 transition hover:border-amber-500 hover:bg-slate-800"
+                  className="flex h-44 w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 transition hover:border-blue-800 hover:bg-blue-50/40"
                 >
-                  <Upload className="mb-2 h-8 w-8 text-amber-400" />
-                  <p className="text-xs font-semibold text-slate-200">
+                  <Upload className="mb-2 h-8 w-8 text-blue-900" />
+                  <p className="text-xs font-semibold text-slate-800">
                     የተፈረመበትን ወረቀት ፎቶ ወይም ስካን ይጫኑ
                   </p>
                   <input
@@ -250,11 +250,11 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
         </div>
 
         {/* Action Buttons */}
-        <div className="mt-6 flex justify-end gap-3 border-t border-slate-800 pt-4">
+        <div className="mt-6 flex justify-end gap-3 border-t border-slate-200 pt-4">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer shadow-2xs"
           >
             ሰርዝ
           </button>
@@ -262,7 +262,7 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
             type="button"
             disabled={mode === 'draw' ? !hasDrawn : !uploadedSrc}
             onClick={handleSave}
-            className="flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2 text-sm font-bold text-white shadow hover:bg-emerald-500 disabled:opacity-40"
+            className="flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2 text-sm font-bold text-white shadow-xs hover:bg-emerald-600 disabled:opacity-40 cursor-pointer"
           >
             <Check className="h-4 w-4" /> ፊርማውን መዝግብ
           </button>

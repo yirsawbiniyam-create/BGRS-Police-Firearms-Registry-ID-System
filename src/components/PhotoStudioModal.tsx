@@ -160,14 +160,14 @@ export const PhotoStudioModal: React.FC<PhotoStudioModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="relative w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs">
+      <div className="relative w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+        <div className="flex items-center justify-between border-b border-slate-200 pb-4">
           <div>
-            <h3 className="text-lg font-bold text-amber-400">
+            <h3 className="text-lg font-bold text-blue-950">
               የባለመሳሪያው ጉርድ ፎቶ (3x4 Passport Photo)
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-600">
               ፎቶ ከጋለሪ ይጫኑ ወይም በካሜራ ያንሱ (ብሩህነትና ንፅፅርን በራስ-ሰር ያስተካክላል)
             </p>
           </div>
@@ -176,24 +176,24 @@ export const PhotoStudioModal: React.FC<PhotoStudioModalProps> = ({
               stopCamera();
               onClose();
             }}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Tab Selection */}
-        <div className="mt-4 flex gap-2 border-b border-slate-800 pb-3">
+        <div className="mt-4 flex gap-2 border-b border-slate-200 pb-3">
           <button
             type="button"
             onClick={() => {
               stopCamera();
               setActiveTab('upload');
             }}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-sm font-semibold transition ${
+            className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2 text-sm font-bold transition cursor-pointer ${
               activeTab === 'upload'
-                ? 'bg-amber-500 text-slate-950 font-bold shadow'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                ? 'bg-blue-900 text-white shadow-xs'
+                : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
             }`}
           >
             <Upload className="h-4 w-4" />
@@ -205,10 +205,10 @@ export const PhotoStudioModal: React.FC<PhotoStudioModalProps> = ({
               setActiveTab('camera');
               startCamera();
             }}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-sm font-semibold transition ${
+            className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2 text-sm font-bold transition cursor-pointer ${
               activeTab === 'camera'
-                ? 'bg-amber-500 text-slate-950 font-bold shadow'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                ? 'bg-blue-900 text-white shadow-xs'
+                : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
             }`}
           >
             <Camera className="h-4 w-4" />
@@ -219,13 +219,13 @@ export const PhotoStudioModal: React.FC<PhotoStudioModalProps> = ({
         {/* Tab Content */}
         <div className="mt-4 flex flex-col items-center">
           {activeTab === 'camera' ? (
-            <div className="relative w-full overflow-hidden rounded-xl bg-black">
+            <div className="relative w-full overflow-hidden rounded-xl bg-slate-900 p-3">
               {cameraError ? (
-                <div className="flex flex-col items-center justify-center p-8 text-center text-rose-400">
+                <div className="flex flex-col items-center justify-center p-8 text-center text-rose-200">
                   <p className="text-sm font-medium">{cameraError}</p>
                   <button
                     onClick={startCamera}
-                    className="mt-3 inline-flex items-center gap-2 rounded-lg bg-slate-800 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-700"
+                    className="mt-3 inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-xs font-semibold text-slate-900 hover:bg-slate-100 cursor-pointer"
                   >
                     <RefreshCw className="h-4 w-4" /> እንደገና ሞክር
                   </button>
@@ -245,7 +245,7 @@ export const PhotoStudioModal: React.FC<PhotoStudioModalProps> = ({
                   </div>
                   <button
                     onClick={handleCaptureFromCamera}
-                    className="mt-4 mb-2 inline-flex items-center gap-2 rounded-xl bg-amber-500 px-6 py-2.5 font-bold text-slate-950 shadow-lg hover:bg-amber-400"
+                    className="mt-4 mb-1 inline-flex items-center gap-2 rounded-xl bg-blue-900 px-6 py-2.5 font-bold text-white shadow-xs hover:bg-blue-800 cursor-pointer"
                   >
                     <Camera className="h-5 w-5" /> ፎቶ አንሳ
                   </button>
@@ -256,7 +256,7 @@ export const PhotoStudioModal: React.FC<PhotoStudioModalProps> = ({
             <div className="flex w-full flex-col items-center">
               {previewSrc ? (
                 <div className="flex flex-col items-center">
-                  <div className="relative h-64 w-48 overflow-hidden rounded-lg border-2 border-amber-500/80 bg-slate-800 shadow-xl">
+                  <div className="relative h-64 w-48 overflow-hidden rounded-lg border-2 border-blue-900 bg-slate-100 shadow-md">
                     <img
                       src={previewSrc}
                       alt="Preview"
@@ -265,7 +265,7 @@ export const PhotoStudioModal: React.FC<PhotoStudioModalProps> = ({
                       }}
                       className="h-full w-full object-cover"
                     />
-                    <div className="absolute top-2 left-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                    <div className="absolute top-2 left-2 rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-bold text-blue-950 border border-slate-200">
                       3x4 ምጥጥን
                     </div>
                   </div>
@@ -280,7 +280,7 @@ export const PhotoStudioModal: React.FC<PhotoStudioModalProps> = ({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="mt-3 text-xs text-amber-400 underline hover:text-amber-300"
+                    className="mt-3 text-xs font-bold text-blue-900 underline hover:text-blue-700 cursor-pointer"
                   >
                     ሌላ ፎቶ ምረጥ
                   </button>
@@ -288,13 +288,13 @@ export const PhotoStudioModal: React.FC<PhotoStudioModalProps> = ({
               ) : (
                 <div
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex h-56 w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-700 bg-slate-800/50 p-6 transition hover:border-amber-500 hover:bg-slate-800"
+                  className="flex h-56 w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 transition hover:border-blue-800 hover:bg-blue-50/40"
                 >
-                  <Upload className="mb-2 h-10 w-10 text-amber-400" />
-                  <p className="text-sm font-semibold text-slate-200">
+                  <Upload className="mb-2 h-10 w-10 text-blue-900" />
+                  <p className="text-sm font-semibold text-slate-900">
                     ፎቶ ለመጫን እዚህ ይጫኑ
                   </p>
-                  <p className="text-xs text-slate-400">JPG, PNG ወይም WEBP ቅርጸት</p>
+                  <p className="text-xs text-slate-600 mt-0.5">JPG, PNG ወይም WEBP ቅርጸት</p>
                   <input
                     type="file"
                     ref={fileInputRef}
@@ -307,16 +307,16 @@ export const PhotoStudioModal: React.FC<PhotoStudioModalProps> = ({
 
               {/* Adjustments: Brightness & Contrast */}
               {previewSrc && (
-                <div className="mt-4 w-full rounded-xl bg-slate-800/80 p-3">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-amber-300 mb-2">
-                    <Sliders className="h-3.5 w-3.5" />
+                <div className="mt-4 w-full rounded-xl border border-slate-200 bg-slate-50 p-3">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-blue-950 mb-2">
+                    <Sliders className="h-3.5 w-3.5 text-blue-800" />
                     የፎቶ ጥራት ማስተካከያ (Brightness & Contrast)
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <div className="flex justify-between text-[11px] text-slate-300">
+                      <div className="flex justify-between text-[11px] text-slate-700 font-medium">
                         <span>ብሩህነት (Brightness)</span>
-                        <span>{brightness}%</span>
+                        <span className="tabular-nums font-bold">{brightness}%</span>
                       </div>
                       <input
                         type="range"
@@ -324,13 +324,13 @@ export const PhotoStudioModal: React.FC<PhotoStudioModalProps> = ({
                         max="160"
                         value={brightness}
                         onChange={(e) => setBrightness(Number(e.target.value))}
-                        className="w-full accent-amber-500"
+                        className="w-full accent-blue-900"
                       />
                     </div>
                     <div>
-                      <div className="flex justify-between text-[11px] text-slate-300">
+                      <div className="flex justify-between text-[11px] text-slate-700 font-medium">
                         <span>ንፅፅር (Contrast)</span>
-                        <span>{contrast}%</span>
+                        <span className="tabular-nums font-bold">{contrast}%</span>
                       </div>
                       <input
                         type="range"
@@ -338,7 +338,7 @@ export const PhotoStudioModal: React.FC<PhotoStudioModalProps> = ({
                         max="160"
                         value={contrast}
                         onChange={(e) => setContrast(Number(e.target.value))}
-                        className="w-full accent-amber-500"
+                        className="w-full accent-blue-900"
                       />
                     </div>
                   </div>
@@ -349,14 +349,14 @@ export const PhotoStudioModal: React.FC<PhotoStudioModalProps> = ({
         </div>
 
         {/* Action Buttons */}
-        <div className="mt-6 flex justify-end gap-3 border-t border-slate-800 pt-4">
+        <div className="mt-6 flex justify-end gap-3 border-t border-slate-200 pt-4">
           <button
             type="button"
             onClick={() => {
               stopCamera();
               onClose();
             }}
-            className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer shadow-2xs"
           >
             ሰርዝ
           </button>
@@ -364,7 +364,7 @@ export const PhotoStudioModal: React.FC<PhotoStudioModalProps> = ({
             type="button"
             disabled={!previewSrc}
             onClick={applyAdjustmentsAndSave}
-            className="flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2 text-sm font-bold text-white shadow hover:bg-emerald-500 disabled:opacity-40"
+            className="flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2 text-sm font-bold text-white shadow-xs hover:bg-emerald-600 disabled:opacity-40 cursor-pointer"
           >
             <Check className="h-4 w-4" /> ፎቶውን አጽድቅ
           </button>

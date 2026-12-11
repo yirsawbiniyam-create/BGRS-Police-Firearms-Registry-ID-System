@@ -53,14 +53,14 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
       ];
 
   return (
-    <header className="no-print sticky top-0 z-40 border-b border-slate-800 bg-slate-950/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
+    <header className="no-print sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md shadow-2xs">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5">
         {/* Brand & Emblem Logo */}
         <div 
           onClick={() => onNavigate('dashboard')}
-          className="flex items-center gap-3 cursor-pointer group"
+          className="flex items-center gap-3 cursor-pointer group shrink-0"
         >
-          <div className="h-11 w-11 overflow-hidden rounded-full border border-amber-400/70 bg-white transition group-hover:scale-105 shadow">
+          <div className="h-11 w-11 overflow-hidden rounded-full border border-blue-900/20 bg-white transition group-hover:scale-105 shadow-xs">
             <img
               src={branding.policeLogo}
               alt="Police Crest"
@@ -68,17 +68,17 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
             />
           </div>
           <div className="flex flex-col">
-            <span className="text-sm font-black text-amber-400 font-serif tracking-wide leading-tight group-hover:text-amber-300">
+            <span className="text-sm font-black text-blue-950 font-serif tracking-wide leading-tight group-hover:text-blue-800">
               {branding.commissionNameAm}
             </span>
-            <span className="text-[10px] font-semibold text-slate-300 leading-tight">
+            <span className="text-[10.5px] font-semibold text-slate-600 leading-tight">
               የጦር መሳሪያ ምዝገባ እና ማረጋገጫ ሲስተም
             </span>
           </div>
         </div>
 
         {/* Desktop Navigation Links */}
-        <nav className="hidden md:flex items-center gap-1">
+        <nav className="hidden lg:flex items-center gap-1 overflow-x-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = currentView === item.id;
@@ -86,17 +86,19 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
               <button
                 key={item.id}
                 onClick={() => onNavigate(item.id as any)}
-                className={`relative flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+                className={`relative flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold whitespace-nowrap shrink-0 transition cursor-pointer ${
                   isActive
-                    ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
-                    : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+                    ? 'bg-blue-900 text-white shadow-xs'
+                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
+                <Icon className="h-3.5 w-3.5 shrink-0" />
                 <span>{item.label}</span>
                 {item.badge !== undefined && item.badge > 0 && (
-                  <span className={`ml-1 rounded-full px-1.5 py-0.2 text-[9px] font-black ${
-                    isActive ? 'bg-slate-950 text-amber-400' : 'bg-amber-500 text-slate-950 animate-pulse'
+                  <span className={`ml-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-black tabular-nums leading-none ${
+                    isActive
+                      ? 'bg-amber-400 text-slate-950'
+                      : 'bg-amber-100 text-amber-900 border border-amber-300'
                   }`}>
                     {item.badge}
                   </span>
@@ -107,23 +109,14 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
         </nav>
 
         {/* User Role Badge & Logout */}
-        <div className="hidden md:flex items-center gap-3">
-          {/* Firestore Cloud Sync Badge */}
-          <div 
-            title="Firebase Project: fregistry-id-system"
-            className="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/60 py-1.5 px-2.5 text-[10px] font-mono text-slate-300"
-          >
-            <span className="h-2 w-2 rounded-full bg-emerald-400"></span>
-            <span>fregistry-id-system</span>
-          </div>
-
-          <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/90 py-1.5 px-3">
-            <div className={`h-2 w-2 rounded-full ${isOfficial ? 'bg-emerald-400' : 'bg-amber-400'} animate-ping`}></div>
+        <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 py-1.5 px-3">
+            <div className={`h-2 w-2 rounded-full ${isOfficial ? 'bg-emerald-600' : 'bg-blue-700'}`}></div>
             <div className="flex flex-col text-right">
-              <span className="text-[11px] font-extrabold text-white leading-tight">
+              <span className="text-[11px] font-extrabold text-slate-900 leading-tight">
                 {user?.fullName}
               </span>
-              <span className="text-[9px] font-mono text-amber-300/80 leading-tight">
+              <span className="text-[10px] font-mono font-semibold text-blue-900 leading-tight">
                 {isOfficial ? `የስራ ሂደት ሃላፊ (${user?.username})` : `መዝጋቢ አድሚን (${user?.username})`}
               </span>
             </div>
@@ -132,7 +125,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
           <button
             onClick={logout}
             title="ውጣ (Logout)"
-            className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900 p-2 text-xs font-semibold text-slate-400 hover:bg-rose-950/40 hover:text-rose-400 transition cursor-pointer"
+            className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold text-slate-700 shadow-2xs hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 transition cursor-pointer"
           >
             <LogOut className="h-4 w-4" />
           </button>
@@ -141,7 +134,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
         {/* Mobile Menu Toggle */}
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-400 md:hidden"
+          className="rounded-xl border border-slate-300 bg-white p-2 text-slate-700 hover:bg-slate-50 lg:hidden cursor-pointer"
         >
           {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
@@ -149,7 +142,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="border-t border-slate-800 bg-slate-950 p-4 md:hidden space-y-2">
+        <div className="border-t border-slate-200 bg-white p-4 lg:hidden space-y-1.5 shadow-lg">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = currentView === item.id;
@@ -160,8 +153,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
                   onNavigate(item.id as any);
                   setMobileMenuOpen(false);
                 }}
-                className={`flex w-full items-center justify-between rounded-xl p-3 text-xs font-bold ${
-                  isActive ? 'bg-amber-500 text-slate-950' : 'text-slate-300 hover:bg-slate-900'
+                className={`flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-bold transition cursor-pointer ${
+                  isActive ? 'bg-blue-900 text-white shadow-xs' : 'text-slate-800 hover:bg-slate-100'
                 }`}
               >
                 <div className="flex items-center gap-2">
@@ -169,18 +162,20 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
                   <span>{item.label}</span>
                 </div>
                 {item.badge !== undefined && item.badge > 0 && (
-                  <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-slate-950">
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
+                    isActive ? 'bg-amber-400 text-slate-950' : 'bg-amber-100 text-amber-900 border border-amber-300'
+                  }`}>
                     {item.badge}
                   </span>
                 )}
               </button>
             );
           })}
-          <div className="border-t border-slate-800 pt-3 flex items-center justify-between">
-            <span className="text-xs text-slate-400">{user?.fullName}</span>
+          <div className="border-t border-slate-200 pt-3 mt-2 flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-800">{user?.fullName}</span>
             <button
               onClick={logout}
-              className="flex items-center gap-1 text-xs text-rose-400 font-bold"
+              className="flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs text-rose-700 font-bold hover:bg-rose-100 cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" /> ውጣ
             </button>

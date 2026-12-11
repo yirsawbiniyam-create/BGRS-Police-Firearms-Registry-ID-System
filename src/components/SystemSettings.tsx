@@ -87,14 +87,14 @@ export const SystemSettings: React.FC = () => {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       {/* Top Tab Switcher */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
         <button
           type="button"
           onClick={() => setActiveTab('branding')}
-          className={`flex items-center gap-2 rounded-2xl px-5 py-2.5 text-xs font-black transition cursor-pointer ${
+          className={`flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-black transition cursor-pointer whitespace-nowrap ${
             activeTab === 'branding'
-              ? 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20'
-              : 'bg-slate-900/80 text-slate-400 hover:bg-slate-800 hover:text-white border border-slate-800'
+              ? 'bg-blue-900 text-white shadow-xs'
+              : 'bg-white text-slate-700 hover:bg-slate-50 border border-slate-300'
           }`}
         >
           <Palette className="h-4 w-4" />
@@ -104,13 +104,13 @@ export const SystemSettings: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveTab('security')}
-          className={`flex items-center gap-2 rounded-2xl px-5 py-2.5 text-xs font-black transition cursor-pointer ${
+          className={`flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-black transition cursor-pointer whitespace-nowrap ${
             activeTab === 'security'
-              ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25'
-              : 'bg-slate-900/80 text-slate-400 hover:bg-slate-800 hover:text-white border border-slate-800'
+              ? 'bg-blue-900 text-white shadow-xs'
+              : 'bg-white text-slate-700 hover:bg-slate-50 border border-slate-300'
           }`}
         >
-          <KeyRound className="h-4 w-4 text-amber-400" />
+          <KeyRound className="h-4 w-4" />
           <span>የደህንነት፣ የተጠቃሚዎች እና የይለፍ ቃል ማስተዳደሪያ (Security & Credentials)</span>
         </button>
       </div>
@@ -119,12 +119,12 @@ export const SystemSettings: React.FC = () => {
         <SecuritySettings />
       ) : (
         <>
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between border-b border-slate-800 pb-5 gap-4">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between border-b border-slate-200 pb-5 gap-4">
             <div>
-              <h2 className="text-xl font-black text-white font-serif tracking-wide">
+              <h2 className="text-xl font-black text-slate-900 font-serif tracking-wide">
                 የሲስተም አርማዎችና ሰንደቅ አላማዎች ማስተካከያ (System Branding & Assets)
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-600 mt-0.5">
                 አንዴ ያስገቧቸው ሎጎዎች፣ ሰንደቅ አላማዎችና ማህተሞች ሴቭ ሆነው ይቀመጣሉ፤ በተደጋጋሚ ማስገባት አይጠበቅብዎትም
               </p>
             </div>
@@ -136,22 +136,22 @@ export const SystemSettings: React.FC = () => {
                   triggerSuccess();
                 }
               }}
-              className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-slate-300 hover:bg-slate-700 transition"
+              className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 transition cursor-pointer shadow-2xs whitespace-nowrap"
             >
               <RotateCcw className="h-4 w-4" /> ወደ ነባሪ መልስ (Reset Defaults)
             </button>
           </div>
 
       {isUploading && (
-        <div className="flex items-center gap-2 rounded-2xl border border-amber-500/50 bg-amber-500/15 p-4 text-xs font-bold text-amber-300 shadow">
-          <Loader2 className="h-4 w-4 animate-spin text-amber-400" />
+        <div className="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs font-bold text-amber-950 shadow-2xs">
+          <Loader2 className="h-4 w-4 animate-spin text-amber-700" />
           <span>ምስሉን በማዘጋጀትና ፋየርስቶር (Firestore) ላይ በቀጥታ ሴቭ በማድረግ ላይ...</span>
         </div>
       )}
 
       {saveSuccess && (
-        <div className="flex items-center gap-2 rounded-2xl border border-emerald-500/50 bg-emerald-500/15 p-4 text-xs font-bold text-emerald-300 shadow">
-          <Check className="h-4 w-4 text-emerald-400" />
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-xs font-bold text-emerald-900 shadow-2xs">
+          <Check className="h-4 w-4 text-emerald-700" />
           <span>ማስተካከያው በቀጥታ ፋየርስቶር (Firestore) ላይ ሴቭ ሆኗል፤ በሁሉም ኮምፒውተሮችና ስልኮች ላይ በቅጽበት ይደርሳል!</span>
         </div>
       )}
@@ -159,18 +159,18 @@ export const SystemSettings: React.FC = () => {
       {/* Asset Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* 1. Benishangul Gumuz Police Logo */}
-        <div className="rounded-3xl border border-slate-800 bg-slate-900/80 p-6 shadow-xl flex flex-col justify-between">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-3">
-              <span className="text-sm font-bold text-amber-400 flex items-center gap-2">
-                <Shield className="h-4 w-4" /> የቤኒሻንጉል ጉሙዝ ክልል ፖሊስ አርማ
+              <span className="text-sm font-bold text-blue-950 flex items-center gap-2">
+                <Shield className="h-4 w-4 text-blue-800" /> የቤኒሻንጉል ጉሙዝ ክልል ፖሊስ አርማ
               </span>
-              <span className="text-[10px] text-slate-400">ዋና ሎጎ</span>
+              <span className="text-[10px] font-semibold text-slate-500">ዋና ሎጎ</span>
             </div>
-            <p className="text-xs text-slate-400 mb-4">
+            <p className="text-xs text-slate-600 mb-4">
               በመግቢያው፣ በመታወቂያው እና በሰርቲፊኬቱ ራስጌና በዋተር ማርክ የሚያገለግል
             </p>
-            <div className="flex items-center justify-center rounded-2xl bg-slate-950 p-4 border border-slate-800 h-36">
+            <div className="flex items-center justify-center rounded-xl bg-slate-100 p-4 border border-slate-200 h-36">
               <img
                 src={branding.policeLogo}
                 alt="Police Logo"
@@ -178,8 +178,8 @@ export const SystemSettings: React.FC = () => {
               />
             </div>
           </div>
-          <label className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-800 py-2.5 text-xs font-bold text-slate-200 hover:bg-slate-700 transition">
-            <Upload className="h-4 w-4 text-amber-400" /> አዲስ ሎጎ ጫን
+          <label className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50 transition shadow-2xs">
+            <Upload className="h-4 w-4 text-blue-900" /> አዲስ ሎጎ ጫን
             <input
               type="file"
               accept="image/*"
@@ -190,20 +190,20 @@ export const SystemSettings: React.FC = () => {
         </div>
 
         {/* 1.2. Watermark Logo (Circular & Intact) */}
-        <div className="rounded-3xl border border-slate-800 bg-slate-900/80 p-6 shadow-xl flex flex-col justify-between">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-3">
-              <span className="text-sm font-bold text-amber-400 flex items-center gap-2">
-                <Sparkles className="h-4 w-4" /> የዋተር ማርክ ሎጎ (በክብ ውስጥ እንዳለ)
+              <span className="text-sm font-bold text-blue-950 flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-blue-800" /> የዋተር ማርክ ሎጎ (በክብ ውስጥ እንዳለ)
               </span>
-              <span className="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+              <span className="text-[10px] text-emerald-800 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                 ክብ ዋተር ማርክ
               </span>
             </div>
-            <p className="text-xs text-slate-400 mb-4">
+            <p className="text-xs text-slate-600 mb-4">
               በሰርቲፊኬቱ እና በመታወቂያው ጀርባ ላይ ሳይቆረጥ እና ቀለሙ ሳይቀየር በክብ ውስጥ የሚቀመጥ ይፋዊ ዋተርማርክ
             </p>
-            <div className="flex items-center justify-center rounded-2xl bg-white p-3 border border-slate-700 h-36 relative overflow-hidden shadow-inner">
+            <div className="flex items-center justify-center rounded-xl bg-white p-3 border border-slate-300 h-36 relative overflow-hidden">
               <div className="h-28 w-28 overflow-hidden rounded-full flex items-center justify-center">
                 <img
                   src={
@@ -215,7 +215,7 @@ export const SystemSettings: React.FC = () => {
                   className="h-full w-full rounded-full object-cover object-center"
                 />
               </div>
-              <span className="absolute bottom-1 right-2 text-[9px] font-bold text-slate-400">
+              <span className="absolute bottom-1 right-2 text-[9px] font-bold text-slate-500">
                 የክብ እይታ (Circular View)
               </span>
             </div>
@@ -224,12 +224,12 @@ export const SystemSettings: React.FC = () => {
             <button
               type="button"
               onClick={handleAutoConvertWatermark}
-              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-amber-500/15 border border-amber-500/40 py-2 text-xs font-bold text-amber-300 hover:bg-amber-500/25 transition"
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-blue-50 border border-blue-200 py-2 text-xs font-bold text-blue-900 hover:bg-blue-100 transition"
             >
-              <Wand2 className="h-4 w-4 text-amber-400" /> ዋናውን ሎጎ እንዳለ ወደ ክብ ዋተርማርክ አድስ
+              <Wand2 className="h-4 w-4 text-blue-800" /> ዋናውን ሎጎ እንዳለ ወደ ክብ ዋተርማርክ አድስ
             </button>
-            <label className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-800 py-2.5 text-xs font-bold text-slate-200 hover:bg-slate-700 transition">
-              <Upload className="h-4 w-4 text-amber-400" /> የተለየ ዋተርማርክ ጫን
+            <label className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50 transition shadow-2xs">
+              <Upload className="h-4 w-4 text-blue-900" /> የተለየ ዋተርማርክ ጫን
               <input
                 type="file"
                 accept="image/*"
@@ -241,18 +241,18 @@ export const SystemSettings: React.FC = () => {
         </div>
 
         {/* 2. Benishangul Gumuz Regional Flag */}
-        <div className="rounded-3xl border border-slate-800 bg-slate-900/80 p-6 shadow-xl flex flex-col justify-between">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-3">
-              <span className="text-sm font-bold text-amber-400 flex items-center gap-2">
-                <Flag className="h-4 w-4" /> የቤኒሻንጉል ጉሙዝ ክልል ሰንደቅ አላማ
+              <span className="text-sm font-bold text-blue-950 flex items-center gap-2">
+                <Flag className="h-4 w-4 text-emerald-700" /> የቤኒሻንጉል ጉሙዝ ክልል ሰንደቅ አላማ
               </span>
-              <span className="text-[10px] text-slate-400">የግራ ራስጌ</span>
+              <span className="text-[10px] font-semibold text-slate-500">የግራ ራስጌ</span>
             </div>
-            <p className="text-xs text-slate-400 mb-4">
+            <p className="text-xs text-slate-600 mb-4">
               በመታወቂያው እና በሰርቲፊኬቱ በስተግራ ራስጌ ላይ የሚቀመጥ
             </p>
-            <div className="flex items-center justify-center rounded-2xl bg-slate-950 p-4 border border-slate-800 h-36">
+            <div className="flex items-center justify-center rounded-xl bg-slate-100 p-4 border border-slate-200 h-36">
               <img
                 src={branding.bgrsFlag}
                 alt="BGRS Flag"
@@ -260,8 +260,8 @@ export const SystemSettings: React.FC = () => {
               />
             </div>
           </div>
-          <label className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-800 py-2.5 text-xs font-bold text-slate-200 hover:bg-slate-700 transition">
-            <Upload className="h-4 w-4 text-amber-400" /> አዲስ የክልል ባንዲራ ጫን
+          <label className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50 transition shadow-2xs">
+            <Upload className="h-4 w-4 text-blue-900" /> አዲስ የክልል ባንዲራ ጫን
             <input
               type="file"
               accept="image/*"
@@ -272,18 +272,18 @@ export const SystemSettings: React.FC = () => {
         </div>
 
         {/* 3. Ethiopian National Flag */}
-        <div className="rounded-3xl border border-slate-800 bg-slate-900/80 p-6 shadow-xl flex flex-col justify-between">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-3">
-              <span className="text-sm font-bold text-amber-400 flex items-center gap-2">
-                <Flag className="h-4 w-4" /> የኢትዮጵያ ሰንደቅ አላማ
+              <span className="text-sm font-bold text-blue-950 flex items-center gap-2">
+                <Flag className="h-4 w-4 text-amber-700" /> የኢትዮጵያ ሰንደቅ አላማ
               </span>
-              <span className="text-[10px] text-slate-400">የቀኝ ራስጌ</span>
+              <span className="text-[10px] font-semibold text-slate-500">የቀኝ ራስጌ</span>
             </div>
-            <p className="text-xs text-slate-400 mb-4">
+            <p className="text-xs text-slate-600 mb-4">
               በመታወቂያው እና በሰርቲፊኬቱ በስተቀኝ ራስጌ ላይ የሚቀመጥ
             </p>
-            <div className="flex items-center justify-center rounded-2xl bg-slate-950 p-4 border border-slate-800 h-36">
+            <div className="flex items-center justify-center rounded-xl bg-slate-100 p-4 border border-slate-200 h-36">
               <img
                 src={branding.ethiopiaFlag}
                 alt="Ethiopia Flag"
@@ -291,8 +291,8 @@ export const SystemSettings: React.FC = () => {
               />
             </div>
           </div>
-          <label className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-800 py-2.5 text-xs font-bold text-slate-200 hover:bg-slate-700 transition">
-            <Upload className="h-4 w-4 text-amber-400" /> አዲስ የሀገር ባንዲራ ጫን
+          <label className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50 transition shadow-2xs">
+            <Upload className="h-4 w-4 text-blue-900" /> አዲስ የሀገር ባንዲራ ጫን
             <input
               type="file"
               accept="image/*"
@@ -303,18 +303,18 @@ export const SystemSettings: React.FC = () => {
         </div>
 
         {/* 4. Official Approver Signature */}
-        <div className="rounded-3xl border border-slate-800 bg-slate-900/80 p-6 shadow-xl flex flex-col justify-between">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-3">
-              <span className="text-sm font-bold text-amber-400 flex items-center gap-2">
-                <PenTool className="h-4 w-4" /> የኮማንደር / የስራ ሂደት ሃላፊ ፊርማ
+              <span className="text-sm font-bold text-blue-950 flex items-center gap-2">
+                <PenTool className="h-4 w-4 text-blue-800" /> የኮማንደር / የስራ ሂደት ሃላፊ ፊርማ
               </span>
-              <span className="text-[10px] text-slate-400">ኦፊሴላዊ ማረጋገጫ</span>
+              <span className="text-[10px] font-semibold text-slate-500">ኦፊሴላዊ ማረጋገጫ</span>
             </div>
-            <p className="text-xs text-slate-400 mb-4">
+            <p className="text-xs text-slate-600 mb-4">
               ሃላፊው ሲያጸድቅ በመታወቂያው እና በሰርቲፊኬቱ ላይ በራስ-ሰር የሚተገበር
             </p>
-            <div className="flex items-center justify-center rounded-2xl bg-white p-4 border border-slate-800 h-36">
+            <div className="flex items-center justify-center rounded-xl bg-white p-4 border border-slate-300 h-36">
               <img
                 src={branding.defaultApproverSignature}
                 alt="Approver Signature"
@@ -322,8 +322,8 @@ export const SystemSettings: React.FC = () => {
               />
             </div>
           </div>
-          <label className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-800 py-2.5 text-xs font-bold text-slate-200 hover:bg-slate-700 transition">
-            <Upload className="h-4 w-4 text-amber-400" /> አዲስ የሃላፊ ፊርማ ጫን
+          <label className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50 transition shadow-2xs">
+            <Upload className="h-4 w-4 text-blue-900" /> አዲስ የሃላፊ ፊርማ ጫን
             <input
               type="file"
               accept="image/*"
@@ -334,18 +334,18 @@ export const SystemSettings: React.FC = () => {
         </div>
 
         {/* 5. Registrar Default Signature */}
-        <div className="rounded-3xl border border-slate-800 bg-slate-900/80 p-6 shadow-xl flex flex-col justify-between">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-3">
-              <span className="text-sm font-bold text-amber-400 flex items-center gap-2">
-                <PenTool className="h-4 w-4" /> የመዝጋቢው ፖሊስ ባለስልጣን ፊርማ
+              <span className="text-sm font-bold text-blue-950 flex items-center gap-2">
+                <PenTool className="h-4 w-4 text-blue-800" /> የመዝጋቢው ፖሊስ ባለስልጣን ፊርማ
               </span>
-              <span className="text-[10px] text-slate-400">የመዝጋቢ ፊርማ</span>
+              <span className="text-[10px] font-semibold text-slate-500">የመዝጋቢ ፊርማ</span>
             </div>
-            <p className="text-xs text-slate-400 mb-4">
+            <p className="text-xs text-slate-600 mb-4">
               በምዝገባ ሰርቲፊኬት እና ሰነዶች ላይ በመዝጋቢነት የሚቀመጥ ፊርማ
             </p>
-            <div className="flex items-center justify-center rounded-2xl bg-white p-4 border border-slate-800 h-36">
+            <div className="flex items-center justify-center rounded-xl bg-white p-4 border border-slate-300 h-36">
               <img
                 src={branding.defaultRegistrarSignature}
                 alt="Registrar Signature"
@@ -353,8 +353,8 @@ export const SystemSettings: React.FC = () => {
               />
             </div>
           </div>
-          <label className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-800 py-2.5 text-xs font-bold text-slate-200 hover:bg-slate-700 transition">
-            <Upload className="h-4 w-4 text-amber-400" /> አዲስ የመዝጋቢ ፊርማ ጫን
+          <label className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50 transition shadow-2xs">
+            <Upload className="h-4 w-4 text-blue-900" /> አዲስ የመዝጋቢ ፊርማ ጫን
             <input
               type="file"
               accept="image/*"
@@ -365,20 +365,20 @@ export const SystemSettings: React.FC = () => {
         </div>
 
         {/* 6. Official Stamp & Seal */}
-        <div className="rounded-3xl border border-slate-800 bg-slate-900/80 p-6 shadow-xl flex flex-col justify-between">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-3">
-              <span className="text-sm font-bold text-amber-400 flex items-center gap-2">
-                <Shield className="h-4 w-4 text-rose-400" /> የፖሊስ ኮሚሽኑ ይፋዊ ማህተም (Official Stamp Seal)
+              <span className="text-sm font-bold text-blue-950 flex items-center gap-2">
+                <Shield className="h-4 w-4 text-rose-700" /> የፖሊስ ኮሚሽኑ ይፋዊ ማህተም (Official Stamp Seal)
               </span>
-              <span className="text-[10px] text-rose-400 font-bold bg-rose-500/10 px-2 py-0.5 rounded border border-rose-500/20">
+              <span className="text-[10px] text-rose-800 font-bold bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
                 ቀይ ማህተም
               </span>
             </div>
-            <p className="text-xs text-slate-400 mb-4">
+            <p className="text-xs text-slate-600 mb-4">
               በምዝገባ ሰርቲፊኬት እና ሰነዶች ላይ ህጋዊ ማህተም ሆኖ በራስ-ሰር የሚተገበር
             </p>
-            <div className="flex items-center justify-center rounded-2xl bg-white p-4 border border-slate-800 h-36">
+            <div className="flex items-center justify-center rounded-xl bg-white p-4 border border-slate-300 h-36">
               <img
                 src={branding.officialStampSeal}
                 alt="Official Stamp Seal"
@@ -386,8 +386,8 @@ export const SystemSettings: React.FC = () => {
               />
             </div>
           </div>
-          <label className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-800 py-2.5 text-xs font-bold text-slate-200 hover:bg-slate-700 transition">
-            <Upload className="h-4 w-4 text-amber-400" /> አዲስ ይፋዊ ማህተም ጫን
+          <label className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50 transition shadow-2xs">
+            <Upload className="h-4 w-4 text-blue-900" /> አዲስ ይፋዊ ማህተም ጫን
             <input
               type="file"
               accept="image/*"
@@ -399,11 +399,11 @@ export const SystemSettings: React.FC = () => {
       </div>
 
       {/* Emergency Contact Phone Config */}
-      <div className="rounded-3xl border border-slate-800 bg-slate-900/80 p-6 shadow-xl">
-        <h3 className="text-sm font-bold text-amber-400 mb-2 flex items-center gap-2">
-          <Phone className="h-4 w-4" /> በመታወቂያው ጀርባ ላይ የሚታተም የፖሊስ ኮሚሽን ስልክ ቁጥር
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+        <h3 className="text-sm font-bold text-blue-950 mb-2 flex items-center gap-2">
+          <Phone className="h-4 w-4 text-blue-800" /> በመታወቂያው ጀርባ ላይ የሚታተም የፖሊስ ኮሚሽን ስልክ ቁጥር
         </h3>
-        <p className="text-xs text-slate-400 mb-4">
+        <p className="text-xs text-slate-600 mb-4">
           በመታወቂያው ጀርባ ላይ በጥብቅ ማሳሰቢያው ስር የሚጻፈው ስልክ ቁጥር
         </p>
         <form onSubmit={handleSavePhone} className="flex gap-3 max-w-md">
@@ -411,11 +411,11 @@ export const SystemSettings: React.FC = () => {
             type="text"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-4 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
+            className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm text-slate-900 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
           />
           <button
             type="submit"
-            className="rounded-xl bg-amber-500 px-5 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400 transition cursor-pointer"
+            className="rounded-xl bg-blue-900 px-5 py-2 text-xs font-bold text-white hover:bg-blue-800 transition cursor-pointer whitespace-nowrap shadow-xs"
           >
             አስቀምጥ
           </button>
@@ -423,19 +423,19 @@ export const SystemSettings: React.FC = () => {
       </div>
 
       {/* Firestore Security Rules Helper (Hidden / Collapsed by default) */}
-      <div className="rounded-3xl border border-slate-800 bg-slate-900/60 p-6 shadow-xl">
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
         <details className="group">
-          <summary className="flex cursor-pointer items-center justify-between text-xs font-bold text-slate-400 hover:text-amber-400">
+          <summary className="flex cursor-pointer items-center justify-between text-xs font-bold text-slate-700 hover:text-blue-900">
             <span className="flex items-center gap-2">
-              <Shield className="h-4 w-4 text-emerald-400" /> የፋየርስቶር ደህንነት ደንብ (Firestore Security Rules - firestore.rules)
+              <Shield className="h-4 w-4 text-emerald-700" /> የፋየርስቶር ደህንነት ደንብ (Firestore Security Rules - firestore.rules)
             </span>
             <span className="text-[10px] text-slate-500 group-open:rotate-180 transition-transform">▼</span>
           </summary>
           <div className="mt-4 space-y-3">
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-600">
               በFirebase Console ውስጥ <b>Firestore Database → Rules</b> ውስጥ የሚለጠፈው ይፋዊ የደህንነት ደንብ፡
             </p>
-            <pre className="rounded-xl bg-slate-950 p-4 font-mono text-[11px] text-emerald-400 overflow-x-auto border border-slate-800">
+            <pre className="rounded-xl bg-slate-100 p-4 font-mono text-[11px] text-emerald-900 overflow-x-auto border border-slate-200">
 {`rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -470,7 +470,7 @@ service cloud.firestore {
 }`);
                 alert('የፋየርስቶር ደንብ (Firestore Rules) ኮፒ ተደርጓል!');
               }}
-              className="rounded-xl bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700 transition"
+              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 transition cursor-pointer shadow-2xs"
             >
               ደንቡን ኮፒ አድርግ (Copy Rules)
             </button>

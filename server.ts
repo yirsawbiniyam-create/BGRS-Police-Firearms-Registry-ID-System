@@ -5,6 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
+  initializeFirestore,
   getFirestore,
   collection,
   doc,
@@ -30,7 +31,16 @@ const firebaseConfig = {
 };
 
 const fbApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-const db = getFirestore(fbApp);
+let dbInstance;
+try {
+  dbInstance = initializeFirestore(fbApp, {
+    experimentalForceLongPolling: true,
+    ignoreUndefinedProperties: true,
+  });
+} catch {
+  dbInstance = getFirestore(fbApp);
+}
+const db = dbInstance;
 
 function stripUndefined<T>(obj: T): T {
   if (obj === null || obj === undefined) return obj;

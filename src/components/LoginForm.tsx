@@ -87,8 +87,8 @@ export const LoginForm: React.FC = () => {
 
         {/* Anti-Brute Force Lockout Banner */}
         {lockoutTime > 0 ? (
-          <div className="mt-5 flex items-center gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-bold text-amber-950 shadow-xs animate-pulse">
-            <Clock className="h-5 w-5 shrink-0 text-amber-700 animate-spin" />
+          <div className="mt-5 flex items-center gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-bold text-amber-950 shadow-xs">
+            <Clock className="h-5 w-5 shrink-0 text-amber-700" />
             <div>
               <p className="font-extrabold text-amber-900">ጥብቅ የደህንነት እገዳ (Security Lockout)</p>
               <p className="text-[11px] text-amber-800">
@@ -149,9 +149,9 @@ export const LoginForm: React.FC = () => {
           <button
             type="submit"
             disabled={isLoading || lockoutTime > 0}
-            className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 py-3.5 px-4 text-sm font-extrabold text-white shadow-md shadow-blue-950/20 transition-all duration-200 hover:from-blue-900 hover:to-slate-850 hover:shadow-lg active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer border border-blue-900/30"
+            className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-900 py-3.5 px-4 text-sm font-extrabold text-white shadow-sm transition-all duration-150 hover:bg-blue-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
           >
-            <KeyRound className="h-4 w-4 text-amber-400" />
+            <KeyRound className="h-4 w-4 text-amber-300" />
             <span>
               {lockoutTime > 0 
                 ? `ለ${lockoutTime} ሰከንድ ተቆልፏል...` 

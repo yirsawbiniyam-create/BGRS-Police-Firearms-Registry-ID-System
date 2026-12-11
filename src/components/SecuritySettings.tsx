@@ -188,8 +188,8 @@ export const SecuritySettings: React.FC = () => {
     <div className="space-y-8">
       {/* Non-Admin Notice */}
       {!isAdmin && (
-        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs font-semibold text-amber-300 flex items-center gap-3">
-          <AlertCircle className="h-5 w-5 shrink-0 text-amber-400" />
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs font-semibold text-amber-950 flex items-center gap-3">
+          <AlertCircle className="h-5 w-5 shrink-0 text-amber-700" />
           <span>
             ማሳሰቢያ፡ የተጠቃሚ ስሞችን እና የይለፍ ቃሎችን መቀየር የሚችለው <b>ዋናው የመረጃ እና ምዝገባ አድሚን (Super Admin)</b> ብቻ ነው፡፡
           </span>
@@ -198,8 +198,8 @@ export const SecuritySettings: React.FC = () => {
 
       {/* Global Reset Notification */}
       {resetMessage && (
-        <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/15 p-4 text-xs font-bold text-emerald-300 flex items-center gap-2.5">
-          <Check className="h-5 w-5 text-emerald-400" />
+        <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-xs font-bold text-emerald-900 flex items-center gap-2.5">
+          <Check className="h-5 w-5 text-emerald-700" />
           <span>{resetMessage}</span>
         </div>
       )}
@@ -209,31 +209,31 @@ export const SecuritySettings: React.FC = () => {
         {/* ========================================================= */}
         {/* CARD 1: MAIN ADMIN USERNAME & PASSWORD                    */}
         {/* ========================================================= */}
-        <div className="rounded-3xl border border-slate-800 bg-slate-900/90 p-6 shadow-xl flex flex-col justify-between">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-800 border border-amber-200">
                   <KeyRound className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-white font-serif">
+                  <h3 className="text-sm font-black text-slate-900 font-serif">
                     1. የዋና አድሚን መለያ እና የይለፍ ቃል (Admin Account)
                   </h3>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-slate-600">
                     አድሚኑ የራሱን የተጠቃሚ ስም እና የይለፍ ቃል ይቀይራል
                   </p>
                 </div>
               </div>
-              <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-400 border border-amber-500/30">
+              <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-900 border border-amber-200 whitespace-nowrap">
                 ዋና አድሚን
               </span>
             </div>
 
             {/* Current Account Details Tag */}
-            <div className="mb-4 rounded-xl bg-slate-950 p-3 border border-slate-800/80 flex items-center justify-between text-xs">
-              <span className="text-slate-400">አሁን ያለው የአድሚን ዩዘርኔም፡</span>
-              <span className="font-mono font-bold text-amber-400 bg-slate-900 px-2.5 py-1 rounded border border-slate-700">
+            <div className="mb-4 rounded-xl bg-slate-50 p-3 border border-slate-200 flex items-center justify-between text-xs">
+              <span className="text-slate-600 font-medium">አሁን ያለው የአድሚን ዩዘርኔም፡</span>
+              <span className="font-mono font-bold text-blue-950 bg-white px-2.5 py-1 rounded border border-slate-300">
                 {credentials.admin.username}
               </span>
             </div>
@@ -241,13 +241,13 @@ export const SecuritySettings: React.FC = () => {
             {adminMessage && (
               <div className={`mb-4 flex items-center gap-2 rounded-xl p-3 text-xs font-bold border ${
                 adminMessage.type === 'success'
-                  ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300'
-                  : 'bg-rose-950/60 border-rose-500/40 text-rose-300'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                  : 'bg-rose-50 border-rose-200 text-rose-900'
               }`}>
                 {adminMessage.type === 'success' ? (
-                  <Check className="h-4 w-4 shrink-0 text-emerald-400" />
+                  <Check className="h-4 w-4 shrink-0 text-emerald-700" />
                 ) : (
-                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-700" />
                 )}
                 <span>{adminMessage.text}</span>
               </div>
@@ -255,29 +255,29 @@ export const SecuritySettings: React.FC = () => {
 
             <form onSubmit={handleUpdateAdmin} className="space-y-3.5 text-xs">
               <div>
-                <label className="block font-bold text-slate-300 mb-1">
+                <label className="block font-bold text-slate-800 mb-1">
                   አዲስ የአድሚን የተጠቃሚ ስም (New Username) *
                 </label>
                 <div className="relative">
-                  <User className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+                  <User className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                   <input
                     type="text"
                     required
                     disabled={!isAdmin}
                     value={adminUsername}
                     onChange={(e) => setAdminUsername(e.target.value)}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2 pl-9 pr-3 text-white focus:border-amber-500 focus:outline-none disabled:opacity-50"
+                    className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-slate-900 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100 disabled:text-slate-500"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-bold text-slate-300 mb-1 flex items-center justify-between">
+                <label className="block font-bold text-slate-800 mb-1 flex items-center justify-between">
                   <span>አሁን የሚጠቀሙበት የይለፍ ቃል (Current Password) *</span>
-                  <span className="text-[10px] text-amber-400">ለደህንነት ማረጋገጫ</span>
+                  <span className="text-[10px] text-blue-900">ለደህንነት ማረጋገጫ</span>
                 </label>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+                  <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                   <input
                     type={showAdminPass ? 'text' : 'password'}
                     required
@@ -285,12 +285,12 @@ export const SecuritySettings: React.FC = () => {
                     value={adminCurrentPass}
                     onChange={(e) => setAdminCurrentPass(e.target.value)}
                     placeholder="አሁን ያለዎትን የይለፍ ቃል ያስገቡ"
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2 pl-9 pr-10 text-white placeholder-slate-600 focus:border-amber-500 focus:outline-none disabled:opacity-50"
+                    className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-10 text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100 disabled:text-slate-500"
                   />
                   <button
                     type="button"
                     onClick={() => setShowAdminPass(!showAdminPass)}
-                    className="absolute right-3 top-2.5 text-slate-500 hover:text-slate-300"
+                    className="absolute right-3 top-2.5 text-slate-500 hover:text-slate-800 cursor-pointer"
                   >
                     {showAdminPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -298,37 +298,37 @@ export const SecuritySettings: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-bold text-slate-300 mb-1">
+                <label className="block font-bold text-slate-800 mb-1">
                   አዲስ የይለፍ ቃል (New Password - ባዶ ከተተወ አይቀየርም)
                 </label>
                 <div className="relative">
-                  <LockKeyhole className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+                  <LockKeyhole className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                   <input
                     type={showAdminPass ? 'text' : 'password'}
                     disabled={!isAdmin}
                     value={adminNewPass}
                     onChange={(e) => setAdminNewPass(e.target.value)}
                     placeholder="አዲስ የይለፍ ቃል (ቢያንስ 6 ፊደላት)"
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2 pl-9 pr-3 text-white placeholder-slate-600 focus:border-amber-500 focus:outline-none disabled:opacity-50"
+                    className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100 disabled:text-slate-500"
                   />
                 </div>
                 {adminNewPass && (
                   <div className="mt-1.5 flex items-center gap-2">
-                    <div className="h-1.5 flex-1 rounded-full bg-slate-800 overflow-hidden">
+                    <div className="h-1.5 flex-1 rounded-full bg-slate-200 overflow-hidden">
                       <div className={`h-full ${adminPassStrength.color}`} style={{ width: `${(adminPassStrength.score / 3) * 100}%` }}></div>
                     </div>
-                    <span className="text-[10px] font-bold text-slate-400">{adminPassStrength.label}</span>
+                    <span className="text-[10px] font-bold text-slate-600">{adminPassStrength.label}</span>
                   </div>
                 )}
               </div>
 
               {adminNewPass && (
                 <div>
-                  <label className="block font-bold text-slate-300 mb-1">
+                  <label className="block font-bold text-slate-800 mb-1">
                     አዲሱን የይለፍ ቃል ያረጋግጡ (Confirm New Password) *
                   </label>
                   <div className="relative">
-                    <LockKeyhole className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+                    <LockKeyhole className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                     <input
                       type={showAdminPass ? 'text' : 'password'}
                       required
@@ -336,7 +336,7 @@ export const SecuritySettings: React.FC = () => {
                       value={adminConfirmPass}
                       onChange={(e) => setAdminConfirmPass(e.target.value)}
                       placeholder="አዲሱን የይለፍ ቃል ደግመው ያስገቡ"
-                      className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2 pl-9 pr-3 text-white placeholder-slate-600 focus:border-amber-500 focus:outline-none disabled:opacity-50"
+                      className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100 disabled:text-slate-500"
                     />
                   </div>
                 </div>
@@ -345,7 +345,7 @@ export const SecuritySettings: React.FC = () => {
               <button
                 type="submit"
                 disabled={adminLoading || !isAdmin}
-                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 py-2.5 text-xs font-black text-slate-950 hover:bg-amber-400 transition disabled:opacity-50 cursor-pointer shadow-md"
+                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-900 py-2.5 text-xs font-black text-white hover:bg-blue-800 transition disabled:opacity-50 cursor-pointer shadow-xs"
               >
                 {adminLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
                 <span>የአድሚን መረጃዎችን አድስ (Save Admin Changes)</span>
@@ -357,31 +357,31 @@ export const SecuritySettings: React.FC = () => {
         {/* ========================================================= */}
         {/* CARD 2: OFFICIAL / APPROVER USERNAME & PASSWORD           */}
         {/* ========================================================= */}
-        <div className="rounded-3xl border border-slate-800 bg-slate-900/90 p-6 shadow-xl flex flex-col justify-between">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/20 text-blue-400 border border-blue-500/30">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-900 border border-blue-200">
                   <ShieldCheck className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-white font-serif">
+                  <h3 className="text-sm font-black text-slate-900 font-serif">
                     2. የስራ ሂደት ሃላፊ መለያ እና የይለፍ ቃል (Official Account)
                   </h3>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-slate-600">
                     አድሚኑ የሃላፊውን የተጠቃሚ ስም እና የይለፍ ቃል ይቀይራል
                   </p>
                 </div>
               </div>
-              <span className="rounded-full bg-blue-500/15 px-2.5 py-0.5 text-[10px] font-bold text-blue-400 border border-blue-500/30">
+              <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold text-blue-900 border border-blue-200 whitespace-nowrap">
                 የስራ ሂደት ሃላፊ
               </span>
             </div>
 
             {/* Current Account Details Tag */}
-            <div className="mb-4 rounded-xl bg-slate-950 p-3 border border-slate-800/80 flex items-center justify-between text-xs">
-              <span className="text-slate-400">አሁን ያለው የሃላፊው ዩዘርኔም፡</span>
-              <span className="font-mono font-bold text-blue-400 bg-slate-900 px-2.5 py-1 rounded border border-slate-700">
+            <div className="mb-4 rounded-xl bg-slate-50 p-3 border border-slate-200 flex items-center justify-between text-xs">
+              <span className="text-slate-600 font-medium">አሁን ያለው የሃላፊው ዩዘርኔም፡</span>
+              <span className="font-mono font-bold text-blue-950 bg-white px-2.5 py-1 rounded border border-slate-300">
                 {credentials.official.username}
               </span>
             </div>
@@ -389,13 +389,13 @@ export const SecuritySettings: React.FC = () => {
             {officialMessage && (
               <div className={`mb-4 flex items-center gap-2 rounded-xl p-3 text-xs font-bold border ${
                 officialMessage.type === 'success'
-                  ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300'
-                  : 'bg-rose-950/60 border-rose-500/40 text-rose-300'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                  : 'bg-rose-50 border-rose-200 text-rose-900'
               }`}>
                 {officialMessage.type === 'success' ? (
-                  <Check className="h-4 w-4 shrink-0 text-emerald-400" />
+                  <Check className="h-4 w-4 shrink-0 text-emerald-700" />
                 ) : (
-                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-700" />
                 )}
                 <span>{officialMessage.text}</span>
               </div>
@@ -403,25 +403,25 @@ export const SecuritySettings: React.FC = () => {
 
             <form onSubmit={handleUpdateOfficial} className="space-y-3.5 text-xs">
               <div>
-                <label className="block font-bold text-slate-300 mb-1">
+                <label className="block font-bold text-slate-800 mb-1">
                   የሃላፊው የተጠቃሚ ስም (Official Username) *
                 </label>
                 <div className="relative">
-                  <User className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+                  <User className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                   <input
                     type="text"
                     required
                     disabled={!isAdmin}
                     value={officialUsername}
                     onChange={(e) => setOfficialUsername(e.target.value)}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2 pl-9 pr-3 text-white focus:border-blue-500 focus:outline-none disabled:opacity-50"
+                    className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-slate-900 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100 disabled:text-slate-500"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-300 mb-1">
+                  <label className="block font-bold text-slate-800 mb-1">
                     የሃላፊው ሙሉ ስም (Full Name)
                   </label>
                   <input
@@ -430,12 +430,12 @@ export const SecuritySettings: React.FC = () => {
                     value={officialFullName}
                     onChange={(e) => setOfficialFullName(e.target.value)}
                     placeholder="ለምሳሌ፡ ኮማንደር መንግስቱ በቀለ"
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:border-blue-500 focus:outline-none disabled:opacity-50"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100 disabled:text-slate-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-300 mb-1">
+                  <label className="block font-bold text-slate-800 mb-1">
                     የስራ ማዕረግ (Title / Role)
                   </label>
                   <input
@@ -444,50 +444,50 @@ export const SecuritySettings: React.FC = () => {
                     value={officialTitle}
                     onChange={(e) => setOfficialTitle(e.target.value)}
                     placeholder="ለምሳሌ፡ የወንጀል መከላከል የስራ ሂደት ሃላፊ"
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:border-blue-500 focus:outline-none disabled:opacity-50"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100 disabled:text-slate-500"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-bold text-slate-300 mb-1">
+                <label className="block font-bold text-slate-800 mb-1">
                   አዲስ የሃላፊው የይለፍ ቃል (New Password - ባዶ ከተተወ አይቀየርም)
                 </label>
                 <div className="relative">
-                  <LockKeyhole className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+                  <LockKeyhole className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                   <input
                     type={showOfficialPass ? 'text' : 'password'}
                     disabled={!isAdmin}
                     value={officialNewPass}
                     onChange={(e) => setOfficialNewPass(e.target.value)}
                     placeholder="አዲስ የይለፍ ቃል ለሃላፊው ይፍጠሩ"
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2 pl-9 pr-10 text-white placeholder-slate-600 focus:border-blue-500 focus:outline-none disabled:opacity-50"
+                    className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-10 text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100 disabled:text-slate-500"
                   />
                   <button
                     type="button"
                     onClick={() => setShowOfficialPass(!showOfficialPass)}
-                    className="absolute right-3 top-2.5 text-slate-500 hover:text-slate-300"
+                    className="absolute right-3 top-2.5 text-slate-500 hover:text-slate-800 cursor-pointer"
                   >
                     {showOfficialPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
                 {officialNewPass && (
                   <div className="mt-1.5 flex items-center gap-2">
-                    <div className="h-1.5 flex-1 rounded-full bg-slate-800 overflow-hidden">
+                    <div className="h-1.5 flex-1 rounded-full bg-slate-200 overflow-hidden">
                       <div className={`h-full ${officialPassStrength.color}`} style={{ width: `${(officialPassStrength.score / 3) * 100}%` }}></div>
                     </div>
-                    <span className="text-[10px] font-bold text-slate-400">{officialPassStrength.label}</span>
+                    <span className="text-[10px] font-bold text-slate-600">{officialPassStrength.label}</span>
                   </div>
                 )}
               </div>
 
               {officialNewPass && (
                 <div>
-                  <label className="block font-bold text-slate-300 mb-1">
+                  <label className="block font-bold text-slate-800 mb-1">
                     የተፈጠረውን የይለፍ ቃል ያረጋግጡ (Confirm Password) *
                   </label>
                   <div className="relative">
-                    <LockKeyhole className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+                    <LockKeyhole className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                     <input
                       type={showOfficialPass ? 'text' : 'password'}
                       required
@@ -495,7 +495,7 @@ export const SecuritySettings: React.FC = () => {
                       value={officialConfirmPass}
                       onChange={(e) => setOfficialConfirmPass(e.target.value)}
                       placeholder="የሃላፊውን የይለፍ ቃል ደግመው ያስገቡ"
-                      className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2 pl-9 pr-3 text-white placeholder-slate-600 focus:border-blue-500 focus:outline-none disabled:opacity-50"
+                      className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100 disabled:text-slate-500"
                     />
                   </div>
                 </div>
@@ -504,7 +504,7 @@ export const SecuritySettings: React.FC = () => {
               <button
                 type="submit"
                 disabled={officialLoading || !isAdmin}
-                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-2.5 text-xs font-black text-white hover:bg-blue-500 transition disabled:opacity-50 cursor-pointer shadow-md"
+                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-900 py-2.5 text-xs font-black text-white hover:bg-blue-800 transition disabled:opacity-50 cursor-pointer shadow-xs"
               >
                 {officialLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
                 <span>የሃላፊውን መረጃዎች አድስ (Save Official Changes)</span>
@@ -517,68 +517,68 @@ export const SecuritySettings: React.FC = () => {
       {/* ========================================================= */}
       {/* 3. ANTI-HACK & HARDENING ARCHITECTURE DASHBOARD           */}
       {/* ========================================================= */}
-      <div className="rounded-3xl border border-slate-800 bg-slate-900/60 p-6 shadow-xl">
-        <div className="flex items-center gap-2.5 border-b border-slate-800 pb-3 mb-5">
-          <Shield className="h-6 w-6 text-emerald-400" />
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+        <div className="flex items-center gap-2.5 border-b border-slate-200 pb-3 mb-5">
+          <Shield className="h-6 w-6 text-emerald-700" />
           <div>
-            <h3 className="text-base font-black text-white font-serif">
+            <h3 className="text-base font-black text-slate-900 font-serif">
               የሲስተም ደህንነት እና ፀረ-ጥቃት ጋሻ (Anti-Hack & System Hardening Status)
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-600">
               ይህ ሲስተም በማንም ሰው ወይም ጠላፊ (Hacker) እንዳይደፈር የተተገበሩ ቴክኒካዊ ጥበቃዎች
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
-          <div className="rounded-2xl border border-emerald-500/30 bg-emerald-950/30 p-4">
-            <div className="flex items-center gap-2 mb-2 text-emerald-400 font-bold">
-              <Fingerprint className="h-4 w-4" />
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
+            <div className="flex items-center gap-2 mb-2 text-emerald-900 font-bold">
+              <Fingerprint className="h-4 w-4 text-emerald-700" />
               <span>ክሪፕቶግራፊክ ምስጠራ</span>
             </div>
-            <p className="text-slate-300 text-[11px] leading-relaxed">
+            <p className="text-slate-700 text-[11px] leading-relaxed">
               የይለፍ ቃሎች በWeb Crypto API እና በ<b>Salted SHA-256</b> ተመስጥረው ነው የሚቀመጡት፤ በግልፅ ፅሁፍ አይገኙም፡፡
             </p>
-            <span className="mt-3 inline-block rounded-full bg-emerald-500/20 px-2 py-0.5 text-[9px] font-black text-emerald-300">
+            <span className="mt-3 inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] font-black text-emerald-900">
               100% ደህንነቱ የተጠበቀ
             </span>
           </div>
 
-          <div className="rounded-2xl border border-blue-500/30 bg-blue-950/30 p-4">
-            <div className="flex items-center gap-2 mb-2 text-blue-400 font-bold">
-              <Lock className="h-4 w-4" />
+          <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4">
+            <div className="flex items-center gap-2 mb-2 text-blue-900 font-bold">
+              <Lock className="h-4 w-4 text-blue-800" />
               <span>ፀረ-ተደጋጋሚ ሙከራ</span>
             </div>
-            <p className="text-slate-300 text-[11px] leading-relaxed">
+            <p className="text-slate-700 text-[11px] leading-relaxed">
               ማንም ሰው የይለፍ ቃል ለመገመት ከ5 ጊዜ በላይ ከሞከረ ሲስተሙ በራስ-ሰር ለ<b>30 ሰከንድ ይቆለፋል</b> (Anti-Brute Force)፡፡
             </p>
-            <span className="mt-3 inline-block rounded-full bg-blue-500/20 px-2 py-0.5 text-[9px] font-black text-blue-300">
+            <span className="mt-3 inline-block rounded-full bg-blue-100 px-2 py-0.5 text-[9px] font-black text-blue-900">
               ገባሪ ጥበቃ (Active)
             </span>
           </div>
 
-          <div className="rounded-2xl border border-amber-500/30 bg-amber-950/30 p-4">
-            <div className="flex items-center gap-2 mb-2 text-amber-400 font-bold">
-              <ShieldCheck className="h-4 w-4" />
+          <div className="rounded-xl border border-amber-300 bg-amber-50/70 p-4">
+            <div className="flex items-center gap-2 mb-2 text-amber-900 font-bold">
+              <ShieldCheck className="h-4 w-4 text-amber-700" />
               <span>የአድሚን ብቻ ቁጥጥር</span>
             </div>
-            <p className="text-slate-300 text-[11px] leading-relaxed">
+            <p className="text-slate-700 text-[11px] leading-relaxed">
               የይለፍ ቃል እና ዩዘርኔም መቀየር የሚችለው የተፈቀደለት ዋናው <b>አድሚን ብቻ</b> ነው፤ ሌላ ማንም ሊቀይረው አይችልም፡፡
             </p>
-            <span className="mt-3 inline-block rounded-full bg-amber-500/20 px-2 py-0.5 text-[9px] font-black text-amber-300">
+            <span className="mt-3 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[9px] font-black text-amber-900">
               RBAC የተረጋገጠ
             </span>
           </div>
 
-          <div className="rounded-2xl border border-purple-500/30 bg-purple-950/30 p-4">
-            <div className="flex items-center gap-2 mb-2 text-purple-400 font-bold">
-              <CheckCircle2 className="h-4 w-4" />
+          <div className="rounded-xl border border-purple-200 bg-purple-50/70 p-4">
+            <div className="flex items-center gap-2 mb-2 text-purple-900 font-bold">
+              <CheckCircle2 className="h-4 w-4 text-purple-700" />
               <span>ደመና ማዕከል (Cloud Sync)</span>
             </div>
-            <p className="text-slate-300 text-[11px] leading-relaxed">
+            <p className="text-slate-700 text-[11px] leading-relaxed">
               የተቀየሩ መረጃዎች በቀጥታ በክላውድ <b>Firestore</b> ውስጥ ሴቭ ስለሚደረጉ ኮምፒውተሩ ቢዘጋም አይጠፉም፡፡
             </p>
-            <span className="mt-3 inline-block rounded-full bg-purple-500/20 px-2 py-0.5 text-[9px] font-black text-purple-300">
+            <span className="mt-3 inline-block rounded-full bg-purple-100 px-2 py-0.5 text-[9px] font-black text-purple-900">
               ፋየርስቶር ሴቭድ
             </span>
           </div>
@@ -586,19 +586,19 @@ export const SecuritySettings: React.FC = () => {
 
         {/* Emergency Reset Button */}
         {isAdmin && (
-          <div className="mt-6 border-t border-slate-800 pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="mt-6 border-t border-slate-200 pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <p className="text-xs font-bold text-slate-300">
+              <p className="text-xs font-bold text-slate-900">
                 ድንገተኛ የመለያ ዳግም ማስጀመሪያ (Emergency Factory Reset)
               </p>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-600">
                 የተቀየሩት የይለፍ ቃሎች ቢረሱ ወደ መጀመሪያው የመነሻ ይለፍ ቃል (Default) ይመልሳል
               </p>
             </div>
             <button
               onClick={handleResetDefaults}
               disabled={isResetting}
-              className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-rose-400 hover:bg-rose-950/50 hover:border-rose-600 transition cursor-pointer self-start sm:self-auto"
+              className="flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2 text-xs font-bold text-rose-800 hover:bg-rose-100 transition cursor-pointer self-start sm:self-auto whitespace-nowrap"
             >
               {isResetting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5" />}
               <span>ነባሪ ይለፍ ቃሎችን መልስ (Reset Defaults)</span>

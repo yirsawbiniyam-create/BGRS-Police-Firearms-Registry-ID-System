@@ -294,50 +294,50 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
   };
 
   return (
-    <div className="mx-auto max-w-4xl rounded-3xl border border-slate-800 bg-slate-900/90 p-6 md:p-8 shadow-2xl backdrop-blur-md">
+    <div className="mx-auto max-w-4xl rounded-2xl border border-slate-200 bg-white p-6 md:p-8 shadow-xs">
       {depotDispatch && (
-        <div className="mb-5 flex items-start gap-3 rounded-2xl border-2 border-amber-500/60 bg-amber-950/35 p-4 text-xs text-amber-200 shadow-lg">
-          <Warehouse className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />
+        <div className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950 shadow-2xs">
+          <Warehouse className="h-5 w-5 text-amber-700 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-black text-amber-300">
+              <span className="font-black text-amber-900">
                 ከግምጃ ቤት የተላከ (ፖሊስ ያልሆነ — በግል መታወቂያ): {depotDispatch.dispatchNumber}
               </span>
             </div>
-            <p className="leading-relaxed">
+            <p className="leading-relaxed text-slate-800">
               ቀጥታ ፕሪንት ከማድረግዎ በፊት ሙሉ መረጃውን እና <b>3x4 ጉርድ ፎቶ</b> ጨምረው ቅጹን በመሙላት ለስራ ሂደት ሃላፊው መላክ አለብዎት። ሃላፊው ሲያጸድቀው ፕሪንት ማድረግ ይችላሉ፣ ለግምጃ ቤቱም በራስ-ሰር ይገለጻል፡፡
             </p>
           </div>
         </div>
       )}
       {/* Header with Title and Auto-Generated Numbers */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between border-b border-slate-800 pb-5 gap-4">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between border-b border-slate-200 pb-5 gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="rounded-lg bg-amber-500/20 px-2.5 py-1 text-xs font-black text-amber-400 border border-amber-500/30">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-black text-amber-900 border border-amber-200">
               ይፋዊ መመዝገቢያ ቅጽ
             </span>
-            <span className="text-xs text-slate-400">
+            <span className="text-xs text-slate-600 font-medium">
               በግለሰቦችና ተቋማት እጅ የሚገኙ የጦር መሳሪያዎች ምዝገባ
             </span>
           </div>
-          <h2 className="mt-1 text-xl font-black text-slate-100 font-serif">
+          <h2 className="mt-1.5 text-xl font-black text-slate-900 font-serif">
             {initialData ? 'የጦር መሳሪያ ምዝገባ ማሻሻያ' : 'የጦር መሳሪያ ምዝገባ ቅጽ (Firearm Registration Form)'}
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-600 mt-0.5">
             {branding.commissionNameAm} • {branding.processNameAm}
           </p>
         </div>
 
         {/* Auto Sequential Badges */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="rounded-xl border border-amber-500/40 bg-slate-950 p-2.5 text-right">
-            <div className="text-[10px] font-bold text-amber-400">ራስ-ሰር መታወቂያ ቁጥር</div>
-            <div className="font-mono text-xs font-black text-white">{nextIdNum}</div>
+          <div className="rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-right">
+            <div className="text-[10.5px] font-bold text-blue-900">ራስ-ሰር መታወቂያ ቁጥር</div>
+            <div className="font-mono text-xs font-black text-slate-900 tabular-nums">{nextIdNum}</div>
           </div>
-          <div className="rounded-xl border border-slate-700 bg-slate-950 p-2.5 text-right">
-            <div className="text-[10px] font-bold text-slate-400">የምስክር ወረቀት ቁጥር</div>
-            <div className="font-mono text-xs font-black text-slate-200">{nextCertNum}</div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-right">
+            <div className="text-[10.5px] font-bold text-slate-600">የምስክር ወረቀት ቁጥር</div>
+            <div className="font-mono text-xs font-black text-slate-900 tabular-nums">{nextCertNum}</div>
           </div>
         </div>
       </div>
@@ -346,22 +346,22 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
         {/* ============================================================== */}
         {/* SECTION 1: REGISTRANT PHOTO & PERSONAL IDENTITY                */}
         {/* ============================================================== */}
-        <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-5">
-          <div className="mb-4 flex items-center justify-between border-b border-slate-800 pb-2">
-            <h3 className="text-sm font-bold text-amber-400 flex items-center gap-2">
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500/20 text-xs text-amber-400">1</span>
+        <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5">
+          <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-2.5">
+            <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-900 text-xs font-bold text-white">1</span>
               የባለመሳሪያው ሙሉ መረጃ እና 3x4 ጉርድ ፎቶ
             </h3>
-            <span className="text-xs text-slate-400">ንጥል 1 - 6</span>
+            <span className="text-xs font-semibold text-slate-600">ንጥል 1 - 6</span>
           </div>
 
           <div className="flex flex-col md:flex-row gap-6">
             {/* Passport Photo Frame & Studio Launcher */}
-            <div className="flex flex-col items-center">
-              <div className={`relative h-36 w-28 overflow-hidden rounded-xl border-2 bg-slate-900 p-0.5 shadow-xl ${
+            <div className="flex flex-col items-center shrink-0">
+              <div className={`relative h-36 w-28 overflow-hidden rounded-xl border-2 bg-white p-0.5 shadow-sm ${
                 depotDispatch && !hasAddedCustomPhoto
-                  ? 'border-rose-500 ring-2 ring-rose-500/40 animate-pulse'
-                  : 'border-amber-400/80'
+                  ? 'border-rose-500 ring-2 ring-rose-200'
+                  : 'border-blue-900/30'
               }`}>
                 <img
                   src={photoUrl}
@@ -371,24 +371,24 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsPhotoModalOpen(true)}
-                  className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 opacity-0 transition hover:opacity-100 text-white cursor-pointer"
+                  className="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/60 opacity-0 transition hover:opacity-100 text-white cursor-pointer"
                 >
-                  <Camera className="h-6 w-6 text-amber-400" />
+                  <Camera className="h-6 w-6 text-amber-300" />
                   <span className="mt-1 text-[10px] font-bold">ፎቶ ቀይር/አንሳ</span>
                 </button>
               </div>
               <button
                 type="button"
                 onClick={() => setIsPhotoModalOpen(true)}
-                className={`mt-2 flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold border cursor-pointer ${
+                className={`mt-2.5 flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold border cursor-pointer whitespace-nowrap ${
                   depotDispatch && !hasAddedCustomPhoto
-                    ? 'bg-rose-600 text-white border-rose-400 shadow'
-                    : 'bg-amber-500/20 text-amber-400 border-amber-500/40 hover:bg-amber-500/30'
+                    ? 'bg-rose-700 text-white border-rose-700 shadow-xs'
+                    : 'bg-blue-50 text-blue-900 border-blue-200 hover:bg-blue-100'
                 }`}
               >
                 <Camera className="h-3.5 w-3.5" /> {depotDispatch && !hasAddedCustomPhoto ? 'ፎቶ ጨምር (ግዴታ *)' : 'ፎቶ ቀይር (3x4)'}
               </button>
-              <span className="mt-1 text-[9px] text-slate-500 text-center max-w-[120px]">
+              <span className="mt-1.5 text-[10px] text-slate-600 text-center max-w-[130px] leading-tight">
                 መታወቂያው ላይ የገባው ፎቶ ሰርቲፊኬቱ ላይም ይገባል
               </span>
             </div>
@@ -396,7 +396,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
             {/* Registrant Form Inputs */}
             <div className="grid flex-1 grid-cols-1 md:grid-cols-3 gap-4">
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-slate-300 mb-1">
+                <label className="block text-xs font-bold text-slate-800 mb-1">
                   1. ሙሉ ስም (Full Name) *
                 </label>
                 <input
@@ -405,14 +405,14 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="የአያት ስም ጨምሮ ሙሉ ስም"
-                  className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1 flex items-center justify-between">
+                <label className="block text-xs font-bold text-slate-800 mb-1 flex items-center justify-between">
                   <span>ስልክ ቁጥር (Phone No.) *</span>
-                  <span className="text-[10px] text-amber-400 font-semibold">የባለመሳሪያው</span>
+                  <span className="text-[10px] text-blue-900 font-bold">የባለመሳሪያው</span>
                 </label>
                 <input
                   type="tel"
@@ -420,24 +420,24 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
                   placeholder="ምሳሌ፡ 0911223344"
-                  className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">
+                <label className="block text-xs font-bold text-slate-800 mb-1">
                   3. ዜግነት (Nationality)
                 </label>
                 <input
                   type="text"
                   value={nationality}
                   onChange={(e) => setNationality(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">
+                <label className="block text-xs font-bold text-slate-800 mb-1">
                   4. ዕድሜ (Age)
                 </label>
                 <input
@@ -446,12 +446,12 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                   max="100"
                   value={age}
                   onChange={(e) => setAge(Number(e.target.value) || '')}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">
+                <label className="block text-xs font-bold text-slate-800 mb-1">
                   5. ስራ (Occupation)
                 </label>
                 <input
@@ -459,12 +459,12 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                   value={occupation}
                   onChange={(e) => setOccupation(e.target.value)}
                   placeholder="ምሳሌ፡ አርሶ አደር፣ ነጋዴ፣ ፖሊስ"
-                  className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">
+                <label className="block text-xs font-bold text-slate-800 mb-1">
                   ሃላፊነት (Position / Role)
                 </label>
                 <input
@@ -472,12 +472,12 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                   value={positionRole}
                   onChange={(e) => setPositionRole(e.target.value)}
                   placeholder="ምሳሌ፡ የጥበቃ ሃላፊ፣ የግል"
-                  className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">
+                <label className="block text-xs font-bold text-slate-800 mb-1">
                   6. መታወቂያ ቁጥር (ID Card No.)
                 </label>
                 <input
@@ -485,45 +485,45 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                   value={nationalIdNumber}
                   onChange={(e) => setNationalIdNumber(e.target.value)}
                   placeholder="የቀበሌ ወይም ብሔራዊ መታወቂያ ቁጥር"
-                  className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
                 />
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-slate-300 mb-1">
+                <label className="block text-xs font-bold text-slate-800 mb-1">
                   መታወቂያው የተሰጠበት ቀን (ID Issue Date)
                 </label>
                 <input
                   type="date"
                   value={nationalIdIssueDate}
                   onChange={(e) => setNationalIdIssueDate(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
                 />
               </div>
             </div>
           </div>
 
           {/* Detailed Residential Address (ንጥል 2) */}
-          <div className="mt-4 border-t border-slate-800 pt-4">
-            <label className="block text-xs font-bold text-slate-300 mb-2">
+          <div className="mt-5 border-t border-slate-200 pt-4">
+            <label className="block text-xs font-bold text-slate-800 mb-2">
               2. የመኖሪያ አድራሻ (Residential Address)
             </label>
             <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
               <div>
-                <span className="text-[11px] text-slate-400">ክልል</span>
+                <span className="text-[11px] font-semibold text-slate-600">ክልል</span>
                 <input
                   type="text"
                   value={region}
                   onChange={(e) => setRegion(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-blue-800 focus:outline-none"
                 />
               </div>
               <div>
-                <span className="text-[11px] text-slate-400">ዞን</span>
+                <span className="text-[11px] font-semibold text-slate-600">ዞን</span>
                 <select
                   value={zone}
                   onChange={(e) => setZone(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-blue-800 focus:outline-none"
                 >
                   <option value="አሶሳ ዞን">አሶሳ ዞን</option>
                   <option value="መተከል ዞን">መተከል ዞን</option>
@@ -532,33 +532,33 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                 </select>
               </div>
               <div>
-                <span className="text-[11px] text-slate-400">ወረዳ</span>
+                <span className="text-[11px] font-semibold text-slate-600">ወረዳ</span>
                 <input
                   type="text"
                   value={woreda}
                   onChange={(e) => setWoreda(e.target.value)}
                   placeholder="ወረዳ"
-                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:outline-none"
                 />
               </div>
               <div>
-                <span className="text-[11px] text-slate-400">ቀበሌ</span>
+                <span className="text-[11px] font-semibold text-slate-600">ቀበሌ</span>
                 <input
                   type="text"
                   value={kebele}
                   onChange={(e) => setKebele(e.target.value)}
                   placeholder="ቀበሌ 01"
-                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:outline-none"
                 />
               </div>
               <div>
-                <span className="text-[11px] text-slate-400">የቤት ቁጥር</span>
+                <span className="text-[11px] font-semibold text-slate-600">የቤት ቁጥር</span>
                 <input
                   type="text"
                   value={houseNumber}
                   onChange={(e) => setHouseNumber(e.target.value)}
                   placeholder="የቤት ቁ."
-                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:outline-none"
                 />
               </div>
             </div>
@@ -568,24 +568,24 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
         {/* ============================================================== */}
         {/* SECTION 2: FIREARM TECHNICAL SPECIFICATIONS                    */}
         {/* ============================================================== */}
-        <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-5">
-          <div className="mb-4 flex items-center justify-between border-b border-slate-800 pb-2">
-            <h3 className="text-sm font-bold text-amber-400 flex items-center gap-2">
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500/20 text-xs text-amber-400">2</span>
+        <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5">
+          <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-2.5">
+            <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-900 text-xs font-bold text-white">2</span>
               የጦር መሳሪያው ዝርዝር መረጃ (Firearm Specifications)
             </h3>
-            <span className="text-xs text-slate-400">ንጥል 7 - 10</span>
+            <span className="text-xs font-semibold text-slate-600">ንጥል 7 - 10</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">
+              <label className="block text-xs font-bold text-slate-800 mb-1">
                 7. የመሳሪያው አይነት (Firearm Type) *
               </label>
               <select
                 value={firearmType}
                 onChange={(e) => setFirearmType(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
               >
                 <option value="ክላሽንኮቭ (AK-47)">ክላሽንኮቭ (AK-47)</option>
                 <option value="ሽጉጥ (Makarov 9mm)">ሽጉጥ (Makarov 9mm)</option>
@@ -598,7 +598,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">
+              <label className="block text-xs font-bold text-slate-800 mb-1">
                 ንምራ ቁጥር (Serial Number) *
               </label>
               <input
@@ -607,12 +607,12 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                 value={serialNumber}
                 onChange={(e) => setSerialNumber(e.target.value)}
                 placeholder="ለምሳሌ፡ AK47-889102"
-                className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-mono text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-mono text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">
+              <label className="block text-xs font-bold text-slate-800 mb-1">
                 የመሳሪያ ቁጥር (የመ/ቁ)
               </label>
               <input
@@ -620,12 +620,12 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                 value={weaponCode}
                 onChange={(e) => setWeaponCode(e.target.value)}
                 placeholder="ለምሳሌ፡ መ/ቁ 0422"
-                className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">
+              <label className="block text-xs font-bold text-slate-800 mb-1">
                 8. የጥይት ብዛት (Bullet Count)
               </label>
               <input
@@ -633,12 +633,12 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                 min="0"
                 value={bulletCount}
                 onChange={(e) => setBulletCount(Number(e.target.value) || 0)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">
+              <label className="block text-xs font-bold text-slate-800 mb-1">
                 የካርታ ብዛት (Magazine Count)
               </label>
               <input
@@ -646,22 +646,22 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                 min="0"
                 value={magazineCount}
                 onChange={(e) => setMagazineCount(Number(e.target.value) || 0)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">
+              <label className="block text-xs font-bold text-slate-800 mb-1">
                 የመሳሪያው ባለቤትነት (Ownership)
               </label>
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => setOwnership('የግል')}
-                  className={`flex-1 rounded-xl py-2 text-xs font-bold transition ${
+                  className={`flex-1 rounded-xl py-2 text-xs font-bold transition cursor-pointer ${
                     ownership === 'የግል'
-                      ? 'bg-amber-500 text-slate-950 shadow'
-                      : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                      ? 'bg-blue-900 text-white shadow-xs'
+                      : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
                   }`}
                 >
                   የግል (Private)
@@ -669,10 +669,10 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                 <button
                   type="button"
                   onClick={() => setOwnership('የመንግስት')}
-                  className={`flex-1 rounded-xl py-2 text-xs font-bold transition ${
+                  className={`flex-1 rounded-xl py-2 text-xs font-bold transition cursor-pointer ${
                     ownership === 'የመንግስት'
-                      ? 'bg-blue-600 text-white shadow'
-                      : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                      ? 'bg-emerald-700 text-white shadow-xs'
+                      : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
                   }`}
                 >
                   የመንግስት (Govt)
@@ -681,13 +681,13 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">
+              <label className="block text-xs font-bold text-slate-800 mb-1">
                 9. የመሳሪያው ይዘት (Mechanism)
               </label>
               <select
                 value={mechanism}
                 onChange={(e) => setMechanism(e.target.value as FirearmMechanism)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
               >
                 <option value="አውቶማቲክ">አውቶማቲክ (Automatic)</option>
                 <option value="ግማሽ አውቶማቲክ">ግማሽ አውቶማቲክ (Semi-Automatic)</option>
@@ -697,7 +697,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">
+              <label className="block text-xs font-bold text-slate-800 mb-1">
                 10. የተሰራበት ሀገር (Country of Origin)
               </label>
               <input
@@ -705,12 +705,12 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                 value={countryOfOrigin}
                 onChange={(e) => setCountryOfOrigin(e.target.value)}
                 placeholder="ለምሳሌ፡ ሩሲያ፣ ቻይና፣ ዩጎዝላቪያ"
-                className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">
+              <label className="block text-xs font-bold text-slate-800 mb-1">
                 የተሰራበት ዓ/ም (Manufacture Year)
               </label>
               <input
@@ -718,7 +718,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                 value={manufactureYear}
                 onChange={(e) => setManufactureYear(e.target.value)}
                 placeholder="ለምሳሌ፡ 1985"
-                className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
               />
             </div>
           </div>
@@ -729,37 +729,37 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
           {duplicateMatch && (
             <div className="mt-4">
               {isDuplicateBlocked ? (
-                <div className="rounded-2xl border-2 border-red-500 bg-red-950/80 p-5 shadow-2xl">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-red-800 pb-3 gap-2">
+                <div className="rounded-2xl border-2 border-rose-400 bg-rose-50 p-5 shadow-sm">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-rose-200 pb-3 gap-2">
                     <div className="flex items-center gap-2.5">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-red-600 text-white font-black text-base shadow">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-700 text-white font-black text-base shadow-2xs">
                         ⚠️
                       </span>
                       <div>
-                        <h4 className="text-sm font-black text-red-200">
+                        <h4 className="text-sm font-black text-rose-950">
                           ጥብቅ ማስጠንቀቂያ፡ ይህ የጦር መሳሪያ ቀደም ሲል በሲስተሙ ውስጥ የተመዘገበ ነው!
                         </h4>
-                        <p className="text-[11px] text-red-300">
-                          ንምራ ቁጥር፡ <span className="font-mono font-bold text-amber-300 bg-red-900/80 px-2 py-0.5 rounded">{duplicateMatch.serialNumber}</span>
+                        <p className="text-[11px] text-rose-800">
+                          ንምራ ቁጥር፡ <span className="font-mono font-bold text-rose-950 bg-rose-200/70 px-2 py-0.5 rounded">{duplicateMatch.serialNumber}</span>
                         </p>
                       </div>
                     </div>
-                    <span className="self-start sm:self-auto rounded-full bg-red-600 px-3 py-1 text-xs font-black text-white shadow">
+                    <span className="self-start sm:self-auto rounded-full bg-rose-700 px-3 py-1 text-xs font-black text-white shadow-2xs">
                       ድጋሚ ማውጣት የተከለከለ ነው (Blocked)
                     </span>
                   </div>
 
-                  <p className="mt-2.5 text-xs text-red-200 leading-relaxed font-semibold">
+                  <p className="mt-2.5 text-xs text-rose-900 leading-relaxed font-semibold">
                     ይህ መሳሪያ በሲስተሙ ውስጥ በሌላ ሰው እጅ በህጋዊ ፈቃድ ላይ የሚገኝ በመሆኑ ድጋሚ ፈቃድ ማውጣት በጥብቅ የተከለከለ ነው! መሳሪያው በፖሊስ ግምጃ ቤት ገቢ እስካልተደረገ ድረስ በሌላ ሰው ስም ሊመዘገብ አይችልም፡፡
                   </p>
 
                   {/* ቀደም ሲል በማን እንደመዘገበ ሙሉ ፋይል */}
-                  <div className="mt-3.5 rounded-xl border border-red-700/70 bg-slate-950/95 p-4 shadow-inner">
-                    <div className="flex items-center justify-between border-b border-slate-800 pb-2 mb-3">
-                      <span className="text-xs font-black text-amber-400">
+                  <div className="mt-3.5 rounded-xl border border-rose-200 bg-white p-4 shadow-2xs">
+                    <div className="flex items-center justify-between border-b border-slate-200 pb-2 mb-3">
+                      <span className="text-xs font-black text-blue-900">
                         ቀደም ሲል የተመዘገበበት ሙሉ ፋይል (Original Registered Owner File)
                       </span>
-                      <span className="font-mono text-[10px] text-slate-400">
+                      <span className="font-mono text-[10.5px] text-slate-500">
                         የመዝገብ መለያ: {duplicateMatch.id}
                       </span>
                     </div>
@@ -767,74 +767,74 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                     <div className="flex flex-col sm:flex-row gap-4 items-start">
                       {/* Owner Photo */}
                       <div className="flex flex-col items-center shrink-0">
-                        <div className="h-28 w-22 overflow-hidden rounded-lg border-2 border-red-500 bg-slate-900 p-0.5 shadow">
+                        <div className="h-28 w-22 overflow-hidden rounded-lg border-2 border-rose-400 bg-slate-100 p-0.5 shadow-2xs">
                           {duplicateMatch.photoUrl ? (
                             <img src={duplicateMatch.photoUrl} alt={duplicateMatch.fullName} className="h-full w-full object-cover rounded" />
                           ) : (
                             <div className="h-full w-full flex items-center justify-center text-xs text-slate-500">ፎቶ የለም</div>
                           )}
                         </div>
-                        <span className="text-[9px] font-bold text-slate-400 mt-1">የባለመሳሪያው ፎቶ</span>
+                        <span className="text-[10px] font-bold text-slate-600 mt-1">የባለመሳሪያው ፎቶ</span>
                       </div>
 
                       {/* Details Grid */}
                       <div className="grid flex-1 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 text-xs">
                         <div>
-                          <span className="text-slate-400 block text-[10px]">1. የባለመሳሪያው ሙሉ ስም፡</span>
-                          <span className="font-black text-white text-sm">{duplicateMatch.fullName}</span>
+                          <span className="text-slate-500 block text-[10.5px]">1. የባለመሳሪያው ሙሉ ስም፡</span>
+                          <span className="font-black text-slate-900 text-sm">{duplicateMatch.fullName}</span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block text-[10px]">ስልክ ቁጥር፡</span>
-                          <span className="font-bold text-amber-400 font-mono text-sm">{duplicateMatch.phoneNumber || 'ያልተመዘገበ'}</span>
+                          <span className="text-slate-500 block text-[10.5px]">ስልክ ቁጥር፡</span>
+                          <span className="font-bold text-amber-800 font-mono text-sm">{duplicateMatch.phoneNumber || 'ያልተመዘገበ'}</span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block text-[10px]">የመታወቂያ ካርድ ቁጥር፡</span>
-                          <span className="font-mono font-bold text-amber-300 bg-slate-900 px-1.5 py-0.5 rounded border border-slate-700">{duplicateMatch.idCardNumber}</span>
+                          <span className="text-slate-500 block text-[10.5px]">የመታወቂያ ካርድ ቁጥር፡</span>
+                          <span className="font-mono font-bold text-blue-900 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">{duplicateMatch.idCardNumber}</span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block text-[10px]">የምስክር ወረቀት ቁጥር፡</span>
-                          <span className="font-mono font-bold text-slate-200">{duplicateMatch.certNumber}</span>
+                          <span className="text-slate-500 block text-[10.5px]">የምስክር ወረቀት ቁጥር፡</span>
+                          <span className="font-mono font-bold text-slate-800">{duplicateMatch.certNumber}</span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block text-[10px]">ብሔራዊ መታወቂያ ቁጥር፡</span>
-                          <span className="font-mono text-slate-300">{duplicateMatch.nationalIdNumber}</span>
+                          <span className="text-slate-500 block text-[10.5px]">ብሔራዊ መታወቂያ ቁጥር፡</span>
+                          <span className="font-mono text-slate-700">{duplicateMatch.nationalIdNumber}</span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block text-[10px]">የመኖሪያ አድራሻ፡</span>
-                          <span className="text-slate-300">{duplicateMatch.region}፣ {duplicateMatch.zone}፣ {duplicateMatch.woreda}፣ ቀበሌ {duplicateMatch.kebele}</span>
+                          <span className="text-slate-500 block text-[10.5px]">የመኖሪያ አድራሻ፡</span>
+                          <span className="text-slate-800">{duplicateMatch.region}፣ {duplicateMatch.zone}፣ {duplicateMatch.woreda}፣ ቀበሌ {duplicateMatch.kebele}</span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block text-[10px]">የመሳሪያው አይነትና መ/ቁ፡</span>
-                          <span className="font-semibold text-slate-200">{duplicateMatch.firearmType} ({duplicateMatch.weaponCode || 'መ/ቁ የለውም'})</span>
+                          <span className="text-slate-500 block text-[10.5px]">የመሳሪያው አይነትና መ/ቁ፡</span>
+                          <span className="font-semibold text-slate-900">{duplicateMatch.firearmType} ({duplicateMatch.weaponCode || 'መ/ቁ የለውም'})</span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block text-[10px]">የጥይትና ካርት ብዛት፡</span>
-                          <span className="font-semibold text-emerald-400">{duplicateMatch.bulletCount} ጥይት • {duplicateMatch.magazineCount} ካርት</span>
+                          <span className="text-slate-500 block text-[10.5px]">የጥይትና ካርት ብዛት፡</span>
+                          <span className="font-semibold text-emerald-800">{duplicateMatch.bulletCount} ጥይት • {duplicateMatch.magazineCount} ካርት</span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block text-[10px]">የተመዘገበበት ቀንና ሁኔታ፡</span>
-                          <span className="font-bold text-slate-200">{duplicateMatch.registrationDate} ({duplicateMatch.status})</span>
+                          <span className="text-slate-500 block text-[10.5px]">የተመዘገበበት ቀንና ሁኔታ፡</span>
+                          <span className="font-bold text-slate-900">{duplicateMatch.registrationDate} ({duplicateMatch.status})</span>
                         </div>
                       </div>
                     </div>
                   </div>
                 </div>
               ) : (
-                <div className="rounded-2xl border-2 border-emerald-500/80 bg-emerald-950/80 p-4 shadow-xl">
+                <div className="rounded-2xl border-2 border-emerald-400 bg-emerald-50 p-4 shadow-2xs">
                   <div className="flex items-start gap-3">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-600 text-white font-black text-base shadow shrink-0">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-700 text-white font-black text-base shadow-2xs shrink-0">
                       ✓
                     </span>
                     <div className="flex-1">
-                      <div className="flex items-center justify-between">
-                        <h4 className="text-sm font-black text-emerald-200">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h4 className="text-sm font-black text-emerald-950">
                           ይህ የጦር መሳሪያ ቀደም ሲል ገቢ የተደረገ (Surrendered) ስለሆነ በአዲስ መልክ ማውጣት ይቻላል!
                         </h4>
-                        <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow">
+                        <span className="rounded-full bg-emerald-700 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-2xs">
                           ገቢ የተደረገ መሳሪያ (Re-issuable)
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-emerald-300">
+                      <p className="mt-1 text-xs text-emerald-900">
                         የጦር መሳሪያ ንምራ ቁጥር <b>{duplicateMatch.serialNumber}</b> ቀደም ሲል በ<b>{duplicateMatch.fullName}</b> ስም ተመዝግቦ የነበረ ቢሆንም፣ በምክንያት፡ <b>"{duplicateMatch.surrenderReason || 'በፖሊስ ግምጃ ቤት ገቢ ተደርጓል'}"</b> በ<b>{duplicateMatch.depotLocation || 'ዋና ግምጃ ቤት'}</b> ገቢ ተደርጓል፡፡ አሁን በአዲስ መልክ ማውጣትና አዲስ ፈቃድ መስጠት ይቻላል፡፡
                       </p>
                     </div>
@@ -848,18 +848,18 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
         {/* ============================================================== */}
         {/* SECTION 3: SIGNATURES, LOCATION & DATES                        */}
         {/* ============================================================== */}
-        <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-5">
-          <div className="mb-4 flex items-center justify-between border-b border-slate-800 pb-2">
-            <h3 className="text-sm font-bold text-amber-400 flex items-center gap-2">
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500/20 text-xs text-amber-400">3</span>
+        <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5">
+          <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-2.5">
+            <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-900 text-xs font-bold text-white">3</span>
               ፊርማዎች፣ የተመዘገበበት ቦታ እና የአገልግሎት ማብቂያ ቀን
             </h3>
-            <span className="text-xs text-slate-400">የአንድ አመት አገልግሎት</span>
+            <span className="text-xs font-semibold text-slate-600">የአንድ አመት አገልግሎት</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">
+              <label className="block text-xs font-bold text-slate-800 mb-1">
                 የተመዘገበበት ቦታ (Registration Location)
               </label>
               <input
@@ -867,41 +867,41 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                 value={registrationPlace}
                 onChange={(e) => setRegistrationPlace(e.target.value)}
                 placeholder="አሶሳ"
-                className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">
+              <label className="block text-xs font-bold text-slate-800 mb-1">
                 የተመዘገበበት ቀን (Registration Date)
               </label>
               <input
                 type="date"
                 value={registrationDate}
                 onChange={(e) => handleDateChange(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-amber-300 mb-1">
+              <label className="block text-xs font-bold text-amber-900 mb-1">
                 የሚያበቃበት / የሚታደስበት ቀን (Expiry Date - 1 Year)
               </label>
               <input
                 type="date"
                 value={expiryDate}
                 onChange={(e) => setExpiryDate(e.target.value)}
-                className="w-full rounded-xl border border-amber-500/50 bg-slate-900 px-3 py-2 text-sm font-bold text-amber-300 focus:border-amber-500 focus:outline-none"
+                className="w-full rounded-xl border border-amber-300 bg-amber-50/40 px-3 py-2 text-sm font-bold text-amber-950 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
               />
             </div>
 
             {/* Owner Signature Launcher */}
-            <div className="md:col-span-1 rounded-xl border border-slate-800 bg-slate-900/80 p-3">
-              <span className="block text-xs font-bold text-slate-300 mb-2">
+            <div className="md:col-span-1 rounded-xl border border-slate-200 bg-white p-3.5">
+              <span className="block text-xs font-bold text-slate-800 mb-2">
                 የባለመሳሪያው ዲጂታል ፊርማ (Owner)
               </span>
               <div className="flex items-center gap-3">
-                <div className="h-12 w-28 overflow-hidden rounded-lg border border-slate-700 bg-white flex items-center justify-center p-1">
+                <div className="h-12 w-28 overflow-hidden rounded-lg border border-slate-300 bg-white flex items-center justify-center p-1">
                   {ownerSignature ? (
                     <img src={ownerSignature} alt="Owner Signature" className="max-h-full max-w-full object-contain" />
                   ) : (
@@ -911,7 +911,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                 <button
                   type="button"
                   onClick={() => setSignatureTarget('owner')}
-                  className="flex items-center gap-1 rounded-lg bg-amber-500/20 px-3 py-1.5 text-xs font-bold text-amber-400 border border-amber-500/40 hover:bg-amber-500/30 cursor-pointer"
+                  className="flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-900 hover:bg-blue-100 cursor-pointer whitespace-nowrap"
                 >
                   <Edit3 className="h-3.5 w-3.5" /> ፈርም
                 </button>
@@ -919,12 +919,12 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
             </div>
 
             {/* Registrar Signature Launcher (የመዝጋቢው ፍርማ) */}
-            <div className="md:col-span-1 rounded-xl border border-slate-800 bg-slate-900/80 p-3">
-              <span className="block text-xs font-bold text-slate-300 mb-2">
+            <div className="md:col-span-1 rounded-xl border border-slate-200 bg-white p-3.5">
+              <span className="block text-xs font-bold text-slate-800 mb-2">
                 የመዝጋቢው ዲጂታል ፊርማ (Registrar)
               </span>
               <div className="flex items-center gap-3">
-                <div className="h-12 w-28 overflow-hidden rounded-lg border border-slate-700 bg-white flex items-center justify-center p-1">
+                <div className="h-12 w-28 overflow-hidden rounded-lg border border-slate-300 bg-white flex items-center justify-center p-1">
                   {registrarSignature ? (
                     <img src={registrarSignature} alt="Registrar Signature" className="max-h-full max-w-full object-contain" />
                   ) : (
@@ -934,7 +934,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                 <button
                   type="button"
                   onClick={() => setSignatureTarget('registrar')}
-                  className="flex items-center gap-1 rounded-lg bg-amber-500/20 px-3 py-1.5 text-xs font-bold text-amber-400 border border-amber-500/40 hover:bg-amber-500/30 cursor-pointer"
+                  className="flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-900 hover:bg-blue-100 cursor-pointer whitespace-nowrap"
                 >
                   <Edit3 className="h-3.5 w-3.5" /> ፈርም
                 </button>
@@ -942,8 +942,8 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
             </div>
 
             {/* Registrar Name */}
-            <div className="md:col-span-1 rounded-xl border border-slate-800 bg-slate-900/80 p-3">
-              <span className="block text-xs font-bold text-slate-300 mb-1">
+            <div className="md:col-span-1 rounded-xl border border-slate-200 bg-white p-3.5">
+              <span className="block text-xs font-bold text-slate-800 mb-1">
                 የመዝጋቢ ባለስልጣን ስም
               </span>
               <input
@@ -951,9 +951,9 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                 value={registrarName}
                 onChange={(e) => setRegistrarName(e.target.value)}
                 placeholder="ኢንስፔክተር አለሙ ከበደ"
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-blue-800 focus:outline-none"
               />
-              <span className="mt-1 block text-[10px] text-slate-500">
+              <span className="mt-1.5 block text-[10.5px] text-slate-500">
                 የኮሚሽኑ ማህተም እና ፍቃድ በሲስተሙ አውቶማቲክ ይተገበራል
               </span>
             </div>
@@ -963,9 +963,9 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
         {/* ============================================================== */}
         {/* SUBMISSION & IMMEDIATE NEXT STEP BUTTONS                       */}
         {/* ============================================================== */}
-        <div className="flex flex-col md:flex-row items-center justify-between gap-4 border-t border-slate-800 pt-5">
-          <div className="text-xs text-amber-300/90 flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-amber-400"></span>
+        <div className="flex flex-col md:flex-row items-center justify-between gap-4 border-t border-slate-200 pt-5">
+          <div className="text-xs font-semibold text-slate-700 flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-amber-600 shrink-0"></span>
             <span>አድሚኑ መዝግቦ ወደ ሃላፊው ይልካል፤ የስራ ሂደት ሃላፊው ካጸደቀው በኋላ ብቻ ፕሪንት ይደረጋል፡፡</span>
           </div>
 
@@ -974,7 +974,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
               <button
                 type="button"
                 onClick={onCancel}
-                className="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-400 hover:bg-slate-800 hover:text-white"
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
                 ተመለስ
               </button>
@@ -990,13 +990,13 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                   ? `ይህ መሳሪያ (${duplicateMatch?.serialNumber}) ቀደም ሲል በ${duplicateMatch?.fullName} ስም ተመዝግቦ ያለ በመሆኑ አዲስ ፈቃድ ማውጣት አይቻልም!`
                   : 'መዝግበህ ወደ ሃላፊው ላክ'
               }
-              className={`flex flex-1 md:flex-none items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-extrabold shadow-lg transition active:scale-[0.98] ${
+              className={`flex flex-1 md:flex-none items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-extrabold shadow-xs transition active:scale-[0.98] whitespace-nowrap ${
                 isDuplicateBlocked
-                  ? 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed opacity-60'
-                  : 'bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 shadow-amber-500/20 hover:from-amber-400 hover:to-amber-500 cursor-pointer'
+                  ? 'bg-slate-200 text-slate-500 border border-slate-300 cursor-not-allowed'
+                  : 'bg-blue-900 text-white hover:bg-blue-800 cursor-pointer'
               }`}
             >
-              <IdCard className="h-4 w-4" />
+              <IdCard className="h-4 w-4 text-amber-300" />
               {isDuplicateBlocked ? 'መሳሪያው ቀደም ሲል ተመዝግቧል (የተከለከለ)' : 'መዝግበህ ወደ ሃላፊው ላክ (Send to Approver)'}
             </button>
 
@@ -1010,13 +1010,13 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                   ? `ይህ መሳሪያ (${duplicateMatch?.serialNumber}) ቀደም ሲል በ${duplicateMatch?.fullName} ስም ተመዝግቦ ያለ በመሆኑ አዲስ ፈቃድ ማውጣት አይቻልም!`
                   : 'ወደ ሃላፊው ላክና ሰርቲፊኬት እይ'
               }
-              className={`flex flex-1 md:flex-none items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold border transition active:scale-[0.98] ${
+              className={`flex flex-1 md:flex-none items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold border transition active:scale-[0.98] whitespace-nowrap ${
                 isDuplicateBlocked
-                  ? 'bg-slate-900 text-slate-600 border-slate-800 cursor-not-allowed opacity-60'
-                  : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700 cursor-pointer'
+                  ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                  : 'bg-white text-slate-800 border-slate-300 hover:bg-slate-50 cursor-pointer shadow-2xs'
               }`}
             >
-              <FileText className="h-4 w-4" />
+              <FileText className="h-4 w-4 text-blue-900" />
               ወደ ሃላፊው ላክና ሰርቲፊኬት እይ
             </button>
           </div>

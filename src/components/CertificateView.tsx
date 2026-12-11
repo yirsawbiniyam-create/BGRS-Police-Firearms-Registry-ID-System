@@ -64,61 +64,61 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
     <div className="flex flex-col items-center gap-4">
       {/* Top Action Bar (Hidden when printing) */}
       {showActions && (
-        <div className="no-print flex w-full max-w-4xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/95 p-4 shadow-xl backdrop-blur-md">
+        <div className="no-print flex w-full max-w-4xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
           <div className="flex items-center gap-3">
             {onBack && (
               <button
                 onClick={onBack}
-                className="flex items-center gap-1.5 rounded-xl bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700 transition cursor-pointer"
+                className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 transition cursor-pointer shadow-2xs whitespace-nowrap"
               >
                 <ArrowLeft className="h-4 w-4" /> ተመለስ
               </button>
             )}
             <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm font-extrabold text-white">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm font-extrabold text-slate-900">
                   የጦር መሳሪያ ምዝገባ ምስክር ወረቀት (Official Certificate)
                 </h2>
-                <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
                   isApproved 
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' 
-                    : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200' 
+                    : 'bg-amber-50 text-amber-900 border-amber-300'
                 }`}>
                   {isApproved ? 'የጸደቀ (Approved)' : 'በሂደት ላይ (Unapproved)'}
                 </span>
               </div>
-              <p className="text-xs text-slate-400 font-mono">
-                የመ/ካርድ ቁጥር፡ <span className="text-amber-400 font-bold">{registration.idCardNumber}</span> • የምስክር ወረቀት ቁጥር፡ {registration.certNumber}
+              <p className="text-xs text-slate-600 font-mono mt-0.5">
+                የመ/ካርድ ቁጥር፡ <span className="text-blue-900 font-bold">{registration.idCardNumber}</span> • የምስክር ወረቀት ቁጥር፡ {registration.certNumber}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {/* Firearm Lifecycle Button */}
             <button
               onClick={() => setShowLifecycleModal(true)}
               title="መሳሪያ መቀየር፣ ገቢ ማድረግ፣ ጥይትና ካርት መጨመር፣ ወይም ሌላ ማውጣት (መታወቂያ ቁጥሩ እንዳለ ሆኖ)"
-              className="flex items-center gap-1.5 rounded-xl bg-indigo-600/25 border border-indigo-500/40 px-3.5 py-2 text-xs font-bold text-indigo-300 transition hover:bg-indigo-600/40 cursor-pointer shadow-sm"
+              className="flex items-center gap-1.5 rounded-xl bg-indigo-50 border border-indigo-200 px-3.5 py-2 text-xs font-bold text-indigo-900 transition hover:bg-indigo-100 cursor-pointer shadow-2xs whitespace-nowrap"
             >
-              <ArrowRightLeft className="h-3.5 w-3.5 text-indigo-400" />
+              <ArrowRightLeft className="h-3.5 w-3.5 text-indigo-700" />
               <span>ቅየራ / ገቢ / ጥይት</span>
               {registration.lifecycleHistory && registration.lifecycleHistory.length > 0 && (
-                <span className="rounded-full bg-indigo-500/50 px-1 text-[9px] font-mono text-indigo-100">
+                <span className="rounded-full bg-indigo-700 px-1.5 text-[9px] font-mono text-white">
                   {registration.lifecycleHistory.length}
                 </span>
               )}
             </button>
 
             {!isApproved && (
-              <span className="flex items-center gap-1.5 rounded-xl bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-300 border border-amber-500/40">
-                <Lock className="h-3.5 w-3.5" /> በሃላፊው እስኪጸድቅ ፕሪንት አይደረግም
+              <span className="flex items-center gap-1.5 rounded-xl bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900 border border-amber-300">
+                <Lock className="h-3.5 w-3.5 text-amber-700" /> በሃላፊው እስኪጸድቅ ፕሪንት አይደረግም
               </span>
             )}
             <button
               onClick={handlePrint}
               disabled={!isApproved}
               title={isApproved ? "ሰርቲፊኬቱን በአንድ A4 ገፅ ፕሪንት አድርግ" : "በስራ ሂደት ሃላፊው እስኪጸድቅ ፕሪንት ማድረግ አይቻልም"}
-              className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 px-5 py-2.5 text-xs font-black text-slate-950 shadow-lg shadow-amber-500/20 hover:from-amber-400 hover:to-amber-500 transition disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+              className="flex items-center gap-2 rounded-xl bg-blue-900 px-5 py-2.5 text-xs font-black text-white shadow-xs hover:bg-blue-800 transition disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer whitespace-nowrap"
             >
               <Printer className="h-4 w-4" />
               ሰርቲፊኬቱን ፕሪንት አድርግ (1 ገጽ A4)

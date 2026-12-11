@@ -552,16 +552,16 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
       {/* PROFESSIONAL PRINT CONTROLS TOOLBAR (Hidden in Print)               */}
       {/* =================================================================== */}
       {showPrintActions && (
-        <div className="no-print flex w-full flex-col gap-4 rounded-2xl border border-slate-700 bg-slate-900/95 p-5 shadow-2xl backdrop-blur-md">
+        <div className="no-print flex w-full flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
           {/* Status & Record Identity Header */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
             <div className="flex items-center gap-3">
-              <div className={`flex h-11 w-11 items-center justify-center rounded-xl font-bold text-white shadow-lg ${
+              <div className={`flex h-11 w-11 items-center justify-center rounded-xl font-bold text-white shadow-2xs ${
                 !isApproved 
-                  ? 'bg-amber-500' 
+                  ? 'bg-amber-600' 
                   : isExpired || isSuspended 
-                  ? 'bg-rose-600' 
-                  : 'bg-emerald-600'
+                  ? 'bg-rose-700' 
+                  : 'bg-emerald-700'
               }`}>
                 {!isApproved ? (
                   <Lock className="h-5 w-5" />
@@ -572,42 +572,42 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
                 )}
               </div>
               <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-black text-slate-100 text-base">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-black text-slate-900 text-base">
                     {registration.fullName}
                   </span>
-                  <span className="font-mono text-xs font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-400/30">
+                  <span className="font-mono text-xs font-bold text-blue-950 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
                     {registration.idCardNumber}
                   </span>
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold border ${
                     !isApproved
-                      ? 'bg-amber-400/20 text-amber-300 border border-amber-400/40'
+                      ? 'bg-amber-50 text-amber-900 border-amber-300'
                       : isExpired
-                      ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                      ? 'bg-rose-50 text-rose-800 border-rose-200'
                       : isSuspended
-                      ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                      : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                      ? 'bg-rose-50 text-rose-800 border-rose-200'
+                      : 'bg-emerald-50 text-emerald-800 border-emerald-200'
                   }`}>
                     {!isApproved ? 'በሃላፊ ያልጸደቀ' : isExpired ? 'ጊዜው ያለፈበት' : registration.status}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 mt-1">
-                  <div className="flex items-center gap-1 text-xs text-amber-300 font-bold bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
-                    <CreditCard className="h-3 w-3 text-amber-400" />
+                  <div className="flex items-center gap-1 text-xs text-blue-900 font-bold bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                    <CreditCard className="h-3 w-3 text-blue-800" />
                     <span>የካርድ ልኬት፡ የኤቲኤም ሳይዝ (ATM CR-80: 85.6 × 54 ሚሜ)</span>
                   </div>
-                  <span className="text-xs text-slate-400">
+                  <span className="text-xs text-slate-600">
                     {!isApproved 
                       ? '• ማሳሰቢያ፡ በኮሚሽነሩ ወይም በሃላፊው እስኪጸድቅ ድረስ ፕሪንት አይደረግም፡፡' 
                       : '• ፊት እና ኋላ በአንድ ጊዜ በኤቲኤም ሳይዝ ፕሪንት ይደረጋል'}
                   </span>
                   {registration.sourceType === 'DEPOT_POLICE' && (
-                    <span className="rounded bg-blue-500/20 border border-blue-500/40 px-2 py-0.5 text-[10px] font-bold text-blue-300">
+                    <span className="rounded bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-bold text-blue-900">
                       ከግምጃ ቤት የጸደቀ የፖሊስ ሪፖርት ({registration.depotDispatchNumber})
                     </span>
                   )}
                   {registration.sourceType === 'DEPOT_NON_POLICE' && (
-                    <span className="rounded bg-amber-500/20 border border-amber-500/40 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                    <span className="rounded bg-amber-50 border border-amber-300 px-2 py-0.5 text-[10px] font-bold text-amber-900">
                       ከግምጃ ቤት በግል መታወቂያ ({registration.depotDispatchNumber})
                     </span>
                   )}
@@ -615,17 +615,17 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {/* Lifecycle button */}
               <button
                 onClick={() => setShowLifecycleModal(true)}
                 title="መሳሪያ መቀየር፣ ገቢ ማድረግ፣ ጥይትና ካርት መጨመር፣ ወይም ሌላ ማውጣት (መታወቂያ ቁጥሩ እንዳለ ሆኖ)"
-                className="flex items-center gap-1.5 rounded-xl bg-indigo-600/25 border border-indigo-500/40 px-3.5 py-2 text-xs font-bold text-indigo-300 transition hover:bg-indigo-600/40 cursor-pointer shadow-sm"
+                className="flex items-center gap-1.5 rounded-xl bg-indigo-50 border border-indigo-200 px-3.5 py-2 text-xs font-bold text-indigo-900 transition hover:bg-indigo-100 cursor-pointer shadow-2xs whitespace-nowrap"
               >
-                <ArrowRightLeft className="h-3.5 w-3.5 text-indigo-400" />
+                <ArrowRightLeft className="h-3.5 w-3.5 text-indigo-700" />
                 <span>ቅየራ / ገቢ / ጥይት</span>
                 {registration.lifecycleHistory && registration.lifecycleHistory.length > 0 && (
-                  <span className="rounded-full bg-indigo-500/50 px-1 text-[9px] font-mono text-indigo-100">
+                  <span className="rounded-full bg-indigo-700 px-1.5 text-[9px] font-mono text-white">
                     {registration.lifecycleHistory.length}
                   </span>
                 )}
@@ -634,7 +634,7 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
               {onEdit && (
                 <button
                   onClick={onEdit}
-                  className="rounded-xl bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-300 transition hover:bg-slate-700 cursor-pointer"
+                  className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 transition hover:bg-slate-50 cursor-pointer shadow-2xs whitespace-nowrap"
                 >
                   መረጃውን አድስ
                 </button>
@@ -645,7 +645,7 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
                 onClick={() => handlePrint()}
                 disabled={!isApproved}
                 title={!isApproved ? 'በሃላፊው እስኪጸድቅ ፕሪንት ማድረግ አይቻልም' : 'በኤቲኤም ሳይዝ ፊት እና ኋላ በአንድ ጊዜ ፕሪንት አድርግ'}
-                className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 px-5 py-2.5 text-xs md:text-sm font-black text-slate-950 shadow-xl transition hover:from-amber-400 hover:to-amber-500 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                className="flex items-center gap-2 rounded-xl bg-blue-900 px-5 py-2.5 text-xs md:text-sm font-black text-white shadow-xs transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer whitespace-nowrap"
               >
                 <Printer className="h-4 w-4 md:h-5 md:w-5" />
                 <span>በኤቲኤም ሳይዝ በአንድ ጊዜ ፕሪንት አድርግ</span>
@@ -656,18 +656,18 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
           {/* PRINT FORMAT & OPTIONS SELECTOR */}
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-bold text-slate-300 flex items-center gap-1">
-                <SlidersHorizontal className="h-3.5 w-3.5 text-amber-400" />
+              <span className="font-bold text-slate-800 flex items-center gap-1">
+                <SlidersHorizontal className="h-3.5 w-3.5 text-blue-900" />
                 የህትመት አቀማመጥ፦
               </span>
 
               {/* Option 1: Foldable 1-Page (Recommended for Lamination) */}
               <button
                 onClick={() => setPrintLayout('foldable')}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-bold transition cursor-pointer ${
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-bold transition cursor-pointer whitespace-nowrap ${
                   printLayout === 'foldable'
-                    ? 'bg-amber-500 text-slate-950 shadow'
-                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                    ? 'bg-blue-900 text-white shadow-2xs'
+                    : 'bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200'
                 }`}
               >
                 <Scissors className="h-3.5 w-3.5" />
@@ -677,10 +677,10 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
               {/* Option 2: Side-by-Side 1-Page */}
               <button
                 onClick={() => setPrintLayout('sideBySide')}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-bold transition cursor-pointer ${
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-bold transition cursor-pointer whitespace-nowrap ${
                   printLayout === 'sideBySide'
-                    ? 'bg-amber-500 text-slate-950 shadow'
-                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                    ? 'bg-blue-900 text-white shadow-2xs'
+                    : 'bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200'
                 }`}
               >
                 <CreditCard className="h-3.5 w-3.5" />
@@ -690,10 +690,10 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
               {/* Option 3: Duplex 2 Pages */}
               <button
                 onClick={() => setPrintLayout('duplex')}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-bold transition cursor-pointer ${
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-bold transition cursor-pointer whitespace-nowrap ${
                   printLayout === 'duplex'
-                    ? 'bg-amber-500 text-slate-950 shadow'
-                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                    ? 'bg-blue-900 text-white shadow-2xs'
+                    : 'bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200'
                 }`}
               >
                 ባለ ሁለት ገጽ / PVC (Duplex CR80)
@@ -702,10 +702,10 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
               {/* Option 4: Front Only */}
               <button
                 onClick={() => setPrintLayout('frontOnly')}
-                className={`rounded-lg px-2.5 py-1.5 font-bold transition cursor-pointer ${
+                className={`rounded-lg px-2.5 py-1.5 font-bold transition cursor-pointer whitespace-nowrap ${
                   printLayout === 'frontOnly'
-                    ? 'bg-amber-500 text-slate-950 shadow'
-                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                    ? 'bg-blue-900 text-white shadow-2xs'
+                    : 'bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200'
                 }`}
               >
                 የፊት ብቻ
@@ -714,10 +714,10 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
               {/* Option 5: Back Only */}
               <button
                 onClick={() => setPrintLayout('backOnly')}
-                className={`rounded-lg px-2.5 py-1.5 font-bold transition cursor-pointer ${
+                className={`rounded-lg px-2.5 py-1.5 font-bold transition cursor-pointer whitespace-nowrap ${
                   printLayout === 'backOnly'
-                    ? 'bg-amber-500 text-slate-950 shadow'
-                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                    ? 'bg-blue-900 text-white shadow-2xs'
+                    : 'bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200'
                 }`}
               >
                 የኋላ ብቻ
@@ -726,32 +726,32 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
 
             {/* Screen Zoom & Crop Marks Toggle */}
             <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-lg border border-slate-700 text-xs">
-                <span className="text-slate-400 px-1.5 font-medium">ስክሪን ላይ፦</span>
+              <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs">
+                <span className="text-slate-600 px-1.5 font-medium">ስክሪን ላይ፦</span>
                 <button
                   onClick={() => setScreenZoom('atm')}
-                  className={`px-2 py-0.5 rounded font-bold transition cursor-pointer ${
-                    screenZoom === 'atm' ? 'bg-amber-500 text-slate-950' : 'text-slate-300 hover:text-white'
+                  className={`px-2 py-0.5 rounded font-bold transition cursor-pointer whitespace-nowrap ${
+                    screenZoom === 'atm' ? 'bg-blue-900 text-white' : 'text-slate-700 hover:text-slate-900'
                   }`}
                 >
                   ትክክለኛ ATM
                 </button>
                 <button
                   onClick={() => setScreenZoom('large')}
-                  className={`px-2 py-0.5 rounded font-bold transition cursor-pointer ${
-                    screenZoom === 'large' ? 'bg-amber-500 text-slate-950' : 'text-slate-300 hover:text-white'
+                  className={`px-2 py-0.5 rounded font-bold transition cursor-pointer whitespace-nowrap ${
+                    screenZoom === 'large' ? 'bg-blue-900 text-white' : 'text-slate-700 hover:text-slate-900'
                   }`}
                 >
                   ተለቅ ያለ (420px)
                 </button>
               </div>
 
-              <label className="flex items-center gap-1.5 cursor-pointer text-slate-300 select-none">
+              <label className="flex items-center gap-1.5 cursor-pointer text-slate-700 select-none">
                 <input
                   type="checkbox"
                   checked={showCropMarks}
                   onChange={(e) => setShowCropMarks(e.target.checked)}
-                  className="rounded border-slate-700 bg-slate-800 text-amber-500 focus:ring-0 cursor-pointer"
+                  className="rounded border-slate-300 bg-white text-blue-900 focus:ring-blue-800 cursor-pointer"
                 />
                 <span className="font-medium text-xs">የመቁረጫ ምልክቶች</span>
               </label>
@@ -759,12 +759,12 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
           </div>
 
           {/* Universal Printer Compatibility Advice Note */}
-          <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-xs text-amber-200/90 flex flex-col gap-1">
-            <div className="flex items-center gap-2 font-bold text-amber-300">
-              <CreditCard className="h-4 w-4 text-amber-400" />
+          <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs text-slate-800 flex flex-col gap-1">
+            <div className="flex items-center gap-2 font-bold text-amber-900">
+              <CreditCard className="h-4 w-4 text-amber-700" />
               <span>በኤቲኤም (ATM CR-80: 85.6 × 54 ሚሜ) ልኬት ፊትና ኋላ በአንድ ጊዜ ይታተማል፦</span>
             </div>
-            <p className="text-[11px] leading-relaxed">
+            <p className="text-[11px] leading-relaxed text-slate-700">
               • <b>መደበኛ ወረቀት / ፎቶ ወረቀት (A4):</b> ፊት እና ኋላ በኤቲኤም ሳይዝ (85.6 ሚሜ x 54 ሚሜ) ተጣጥፎ ወይም ጎን ለጎን በአንድ ጊዜ ይታተማል፤ ቆርጠው በኤቲኤም ላሚኔሽን ኪስ ወይም ቦርሳ ውስጥ ይገባል።<br />
               • <b>የፕላስቲክ ካርድ ፕሪንተሮች (PVC Printers):</b> Evolis, Zebra, Fargo, Datacard, Canon Card Tray — በቀጥታ በፕላስቲክ ካርዱ ላይ ፊትና ኋላ ያትማል።<br />
               • <b>ጠቃሚ ምክር፡</b> በፕሪንተር አማራጭ ውስጥ Scale ላይ <b>"Actual size" (100%)</b> መምረጥዎን እና <b>"Background graphics" (የጀርባ ምስል/ቀለም)</b> ማብራትዎን ያረጋግጡ።

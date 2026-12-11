@@ -4,6 +4,9 @@ import {
   getFirestore, 
   persistentLocalCache, 
   persistentMultipleTabManager,
+  memoryLocalCache,
+  doc,
+  getDocFromServer,
   Firestore 
 } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
@@ -21,20 +24,41 @@ export const firebaseConfig = {
 // Initialize Firebase App safely
 export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
-// Initialize Firestore with IndexedDB persistent local cache
-// Enables instant sub-second retrieval of stored registrations, photos, logos, and flags
+// Initialize Firestore with Long Polling (prevents WebChannel [code=unavailable] failures
+// inside iframes, proxies, or restricted networks) and IndexedDB persistent local cache.
 let firestoreInstance: Firestore;
 try {
   firestoreInstance = initializeFirestore(app, {
+    experimentalForceLongPolling: true,
+    ignoreUndefinedProperties: true,
     localCache: persistentLocalCache({
       tabManager: persistentMultipleTabManager()
     })
   });
 } catch {
-  // Fallback if already initialized or private browsing restrictions
-  firestoreInstance = getFirestore(app);
+  try {
+    // Fallback if IndexedDB or multi-tab BroadcastChannel is restricted (e.g. sandboxed iframe / private mode)
+    firestoreInstance = initializeFirestore(app, {
+      experimentalForceLongPolling: true,
+      ignoreUndefinedProperties: true,
+      localCache: memoryLocalCache()
+    });
+  } catch {
+    firestoreInstance = getFirestore(app);
+  }
 }
 
 export const db: Firestore = firestoreInstance;
 export const auth = getAuth(app);
 
+export async function testFirestoreConnection(): Promise<boolean> {
+  try {
+    await getDocFromServer(doc(db, 'system_config', 'branding'));
+    return true;
+  } catch (error) {
+    if (error instanceof Error && (error.message.includes('offline') || error.message.includes('unavailable'))) {
+      console.warn('Firestore startup connectivity check: operating with local cache until backend is reachable.');
+    }
+    return false;
+  }
+}

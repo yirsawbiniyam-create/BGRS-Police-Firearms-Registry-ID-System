@@ -91,7 +91,7 @@ const MainApp: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-amber-500 selection:text-slate-950">
+    <div className="min-h-screen bg-[#f4f6f9] text-slate-900 flex flex-col selection:bg-blue-900 selection:text-white">
       {/* Top Navbar */}
       <div className="no-print">
         <Navbar
@@ -184,20 +184,20 @@ const MainApp: React.FC = () => {
         {/* VIEW 7: ATM-SIZED ID CARD (FRONT & BACK) */}
         {currentView === 'viewIdCard' && liveActiveRecord && (
           <div className="space-y-6">
-            <div className="no-print flex items-center justify-between border-b border-slate-800 pb-4">
+            <div className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
               <button
                 onClick={() => setCurrentView('records')}
-                className="flex items-center gap-1.5 rounded-xl bg-slate-800 px-4 py-2 text-xs font-bold text-slate-300 hover:bg-slate-700 transition cursor-pointer"
+                className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-800 shadow-2xs hover:bg-slate-50 transition cursor-pointer whitespace-nowrap"
               >
-                <ArrowLeft className="h-4 w-4" /> ወደ ሰነዶች ዝርዝር ተመለስ
+                <ArrowLeft className="h-4 w-4 text-slate-600" /> ወደ ሰነዶች ዝርዝር ተመለስ
               </button>
 
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setCurrentView('viewCertificate')}
-                  className="flex items-center gap-1.5 rounded-xl bg-slate-800 px-4 py-2 text-xs font-bold text-amber-400 hover:bg-slate-700 transition cursor-pointer"
+                  className="flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-bold text-blue-900 hover:bg-blue-100 transition cursor-pointer whitespace-nowrap shadow-2xs"
                 >
-                  <FileText className="h-4 w-4" /> የA4 ሰርቲፊኬቱን እይ
+                  <FileText className="h-4 w-4 text-blue-800" /> የA4 ሰርቲፊኬቱን እይ
                 </button>
               </div>
             </div>
@@ -216,20 +216,20 @@ const MainApp: React.FC = () => {
         {/* VIEW 8: A4 REGISTRATION CERTIFICATE */}
         {currentView === 'viewCertificate' && liveActiveRecord && (
           <div className="space-y-6">
-            <div className="no-print flex items-center justify-between border-b border-slate-800 pb-4">
+            <div className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
               <button
                 onClick={() => setCurrentView('records')}
-                className="flex items-center gap-1.5 rounded-xl bg-slate-800 px-4 py-2 text-xs font-bold text-slate-300 hover:bg-slate-700 transition cursor-pointer"
+                className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-800 shadow-2xs hover:bg-slate-50 transition cursor-pointer whitespace-nowrap"
               >
-                <ArrowLeft className="h-4 w-4" /> ወደ ሰነዶች ዝርዝር ተመለስ
+                <ArrowLeft className="h-4 w-4 text-slate-600" /> ወደ ሰነዶች ዝርዝር ተመለስ
               </button>
 
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setCurrentView('viewIdCard')}
-                  className="flex items-center gap-1.5 rounded-xl bg-slate-800 px-4 py-2 text-xs font-bold text-amber-400 hover:bg-slate-700 transition cursor-pointer"
+                  className="flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-bold text-blue-900 hover:bg-blue-100 transition cursor-pointer whitespace-nowrap shadow-2xs"
                 >
-                  <IdCard className="h-4 w-4" /> የኤቲኤም መታወቂያውን እይ
+                  <IdCard className="h-4 w-4 text-blue-800" /> የኤቲኤም መታወቂያውን እይ
                 </button>
               </div>
             </div>
@@ -246,11 +246,11 @@ const MainApp: React.FC = () => {
       </main>
 
       {/* Footer */}
-      <footer className="no-print mt-auto border-t border-slate-900 bg-slate-950 py-4 text-center text-xs text-slate-500">
-        <p>
+      <footer className="no-print mt-auto border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-700">
+        <p className="font-semibold">
           የቤኒሻንጉል ጉሙዝ ክልል ፖሊስ ኮሚሽን የጦር መሳሪያ ምዝገባ እና ማረጋገጫ ሲስተም
         </p>
-        <p className="text-[10px] text-slate-600 mt-0.5">
+        <p className="text-[11px] text-slate-500 mt-0.5">
           የተዘጋጀዉ በቤኒሻንጉል ጉሙዝ ክልል ፖሊስ ኮሚሽን ቴክኖሎጂ ማስፋፊያና መረጃ ማዕከል (D.I BY)
         </p>
       </footer>

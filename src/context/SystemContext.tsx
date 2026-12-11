@@ -22,7 +22,7 @@ import {
   DEFAULT_SAMPLE_PHOTO
 } from '../utils/assets.ts';
 import { convertLogoToWhiteWatermark } from '../utils/watermarkProcessor.ts';
-import { db } from '../firebase.ts';
+import { db, testFirestoreConnection } from '../firebase.ts';
 import { 
   collection, 
   doc, 
@@ -448,6 +448,38 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
   }, []);
 
+  // Startup Firestore Connectivity Verification & Online Recovery
+  useEffect(() => {
+    let isMounted = true;
+    testFirestoreConnection().then((connected) => {
+      if (!isMounted) return;
+      if (connected) {
+        setFirestoreStatus('synced');
+      } else {
+        setFirestoreStatus((prev) => (prev === 'synced' ? prev : 'offline'));
+      }
+    });
+
+    const handleOnline = () => {
+      testFirestoreConnection().then((connected) => {
+        if (!isMounted) return;
+        setFirestoreStatus(connected ? 'synced' : 'offline');
+      });
+    };
+    const handleOffline = () => {
+      if (isMounted) setFirestoreStatus('offline');
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    return () => {
+      isMounted = false;
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
   // Firestore Real-Time Listener for System Branding, Auth Credentials & Depot Config
   useEffect(() => {
     let unsubscribeBranding: (() => void) | null = null;
@@ -517,8 +549,8 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               } catch {}
               return updated;
             });
-          } else if (snapshot.empty) {
-            // First time initialization in cloud
+          } else if (snapshot.empty && !snapshot.metadata.fromCache) {
+            // First time initialization in cloud (only when confirmed empty from server)
             setDoc(doc(db, 'system_config', 'branding'), {
               commissionNameAm: DEFAULT_BRANDING.commissionNameAm,
               commissionNameEn: DEFAULT_BRANDING.commissionNameEn,
@@ -576,8 +608,8 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(remoteRecords));
             } catch {}
             setFirestoreStatus('synced');
-          } else {
-            // If cloud is empty, check if we have records in local state or IndexedDB first!
+          } else if (!snapshot.metadata.fromCache) {
+            // If cloud is confirmed empty on server, check if we have records in local state or IndexedDB first!
             const localCached = await idbGet<FirearmRegistration[]>('firearms_records');
             if (localCached && localCached.length > 0) {
               // Upload existing local records to cloud so they are never lost!

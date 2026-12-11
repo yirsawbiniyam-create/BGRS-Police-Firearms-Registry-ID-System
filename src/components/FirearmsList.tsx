@@ -73,19 +73,19 @@ export const FirearmsList: React.FC<FirearmsListProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Header & Search Bar */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between border-b border-slate-800 pb-5 gap-4">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between border-b border-slate-200 pb-5 gap-4">
         <div>
-          <h2 className="text-xl font-black text-white font-serif tracking-wide">
+          <h2 className="text-xl font-black text-slate-900 font-serif tracking-tight">
             የተመዘገቡ ሰዎችና ሰነዶች ማህደር (Firearms Registry Files)
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-600 mt-0.5">
             አንድ የተዋሀደ ፋይል፤ የመታወቂያ ካርዶች እና የሰርቲፊኬቶች ይፋዊ መዝገብ
           </p>
         </div>
 
         {/* Search Input */}
         <div className="relative w-full md:w-80">
-          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-500">
             <Search className="h-4 w-4" />
           </div>
           <input
@@ -93,7 +93,7 @@ export const FirearmsList: React.FC<FirearmsListProps> = ({
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="በስም፣ በመታወቂያ ቁጥር፣ በንምራ..."
-            className="w-full rounded-xl border border-slate-700 bg-slate-900/90 py-2.5 pl-10 pr-4 text-xs text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+            className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-xs font-medium text-slate-900 placeholder-slate-400 shadow-2xs focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
           />
         </div>
       </div>
@@ -101,23 +101,23 @@ export const FirearmsList: React.FC<FirearmsListProps> = ({
       {/* Tabs & Secondary Filters */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Navigation Tabs */}
-        <div className="flex rounded-xl bg-slate-900 p-1 border border-slate-800">
+        <div className="flex flex-wrap rounded-xl bg-slate-200/75 p-1 border border-slate-200 gap-1">
           <button
             onClick={() => setActiveTab('all')}
-            className={`flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+            className={`flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition whitespace-nowrap cursor-pointer tabular-nums ${
               activeTab === 'all'
-                ? 'bg-amber-500 text-slate-950 shadow'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-blue-900 text-white shadow-xs'
+                : 'text-slate-700 hover:bg-white/70 hover:text-slate-950'
             }`}
           >
             ጠቅላላ ማህደር ({records.length})
           </button>
           <button
             onClick={() => setActiveTab('idCards')}
-            className={`flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+            className={`flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition whitespace-nowrap cursor-pointer ${
               activeTab === 'idCards'
-                ? 'bg-amber-500 text-slate-950 shadow'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-blue-900 text-white shadow-xs'
+                : 'text-slate-700 hover:bg-white/70 hover:text-slate-950'
             }`}
           >
             <IdCard className="h-3.5 w-3.5" />
@@ -125,10 +125,10 @@ export const FirearmsList: React.FC<FirearmsListProps> = ({
           </button>
           <button
             onClick={() => setActiveTab('certificates')}
-            className={`flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+            className={`flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition whitespace-nowrap cursor-pointer ${
               activeTab === 'certificates'
-                ? 'bg-amber-500 text-slate-950 shadow'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-blue-900 text-white shadow-xs'
+                : 'text-slate-700 hover:bg-white/70 hover:text-slate-950'
             }`}
           >
             <FileText className="h-3.5 w-3.5" />
@@ -136,10 +136,10 @@ export const FirearmsList: React.FC<FirearmsListProps> = ({
           </button>
           <button
             onClick={() => setActiveTab('surrendered')}
-            className={`flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+            className={`flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition whitespace-nowrap cursor-pointer tabular-nums ${
               activeTab === 'surrendered'
-                ? 'bg-rose-600 text-white shadow'
-                : 'text-slate-400 hover:text-rose-400'
+                ? 'bg-rose-700 text-white shadow-xs'
+                : 'text-slate-700 hover:bg-rose-50 hover:text-rose-800'
             }`}
           >
             <Archive className="h-3.5 w-3.5" />
@@ -147,10 +147,10 @@ export const FirearmsList: React.FC<FirearmsListProps> = ({
           </button>
           <button
             onClick={() => setActiveTab('expired')}
-            className={`flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+            className={`flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition whitespace-nowrap cursor-pointer tabular-nums ${
               activeTab === 'expired'
-                ? 'bg-rose-600 text-white shadow'
-                : 'text-slate-400 hover:text-rose-400'
+                ? 'bg-rose-700 text-white shadow-xs'
+                : 'text-slate-700 hover:bg-rose-50 hover:text-rose-800'
             }`}
           >
             <AlertTriangle className="h-3.5 w-3.5" />
@@ -163,7 +163,7 @@ export const FirearmsList: React.FC<FirearmsListProps> = ({
           <select
             value={filterType}
             onChange={(e) => setFilterType(e.target.value)}
-            className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-300"
+            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 shadow-2xs focus:border-blue-800 focus:outline-none"
           >
             <option value="all">ሁሉም የመሳሪያ አይነቶች</option>
             <option value="ክላሽንኮቭ">ክላሽንኮቭ (AK-47)</option>
@@ -174,7 +174,7 @@ export const FirearmsList: React.FC<FirearmsListProps> = ({
           <select
             value={filterOwnership}
             onChange={(e) => setFilterOwnership(e.target.value)}
-            className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-300"
+            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 shadow-2xs focus:border-blue-800 focus:outline-none"
           >
             <option value="all">ሁሉም ንብረትነት</option>
             <option value="የግል">የግል ንብረት</option>
@@ -184,11 +184,11 @@ export const FirearmsList: React.FC<FirearmsListProps> = ({
       </div>
 
       {/* Main Records Table */}
-      <div className="overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/80 shadow-2xl backdrop-blur-md">
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-800 bg-slate-950/80 text-slate-400 uppercase font-semibold">
+              <tr className="border-b border-slate-200 bg-slate-50 text-slate-700 font-bold">
                 <th className="py-3.5 px-4">ፎቶ</th>
                 <th className="py-3.5 px-4">የመታወቂያ ቁጥር / ሰርቲፊኬት</th>
                 <th className="py-3.5 px-4">ሙሉ ስም እና አድራሻ</th>
@@ -199,10 +199,10 @@ export const FirearmsList: React.FC<FirearmsListProps> = ({
                 <th className="py-3.5 px-4 text-right">ሰነዶች እና እርምጃዎች</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="divide-y divide-slate-200">
               {filteredRecords.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-500">
+                  <td colSpan={8} className="py-12 text-center text-slate-500 font-medium">
                     ምንም የተመዘገበ ሰነድ አልተገኘም፡፡
                   </td>
                 </tr>
@@ -212,10 +212,10 @@ export const FirearmsList: React.FC<FirearmsListProps> = ({
                   const isApproved = r.status === 'የጸደቀ';
 
                   return (
-                    <tr key={r.id} className="transition hover:bg-slate-800/40">
+                    <tr key={r.id} className="transition hover:bg-slate-50">
                       {/* Photo Thumbnail */}
                       <td className="py-3 px-4">
-                        <div className="h-11 w-9 overflow-hidden rounded-md border border-amber-500/60 bg-slate-950">
+                        <div className="h-11 w-9 overflow-hidden rounded-md border border-slate-300 bg-slate-100">
                           <img
                             src={r.photoUrl}
                             alt={r.fullName}
@@ -225,40 +225,40 @@ export const FirearmsList: React.FC<FirearmsListProps> = ({
                       </td>
 
                       {/* ID & Cert Number */}
-                      <td className="py-3 px-4">
-                        <div className="font-mono font-bold text-amber-400">{r.idCardNumber}</div>
-                        <div className="text-[10px] text-slate-400 font-mono">{r.certNumber}</div>
+                      <td className="py-3 px-4 tabular-nums">
+                        <div className="font-mono font-bold text-blue-900">{r.idCardNumber}</div>
+                        <div className="text-[10.5px] text-slate-500 font-mono">{r.certNumber}</div>
                       </td>
 
                       {/* Full Name & Address & Phone */}
                       <td className="py-3 px-4">
-                        <div className="font-bold text-white text-sm">{r.fullName}</div>
-                        <div className="text-[11px] text-slate-400 truncate max-w-[220px]">
-                          {r.woreda}፣ {r.kebele} {r.phoneNumber ? <span className="text-amber-400/90 font-mono ml-1">({r.phoneNumber})</span> : ''}
+                        <div className="font-bold text-slate-900 text-sm">{r.fullName}</div>
+                        <div className="text-[11px] text-slate-600 truncate max-w-[220px]">
+                          {r.woreda}፣ {r.kebele} {r.phoneNumber ? <span className="text-amber-800 font-semibold font-mono ml-1">({r.phoneNumber})</span> : ''}
                         </div>
                       </td>
 
                       {/* Firearm Specs */}
                       <td className="py-3 px-4">
-                        <div className="font-semibold text-slate-200">{r.firearmType}</div>
-                        <div className="font-mono text-[10px] text-slate-400">
-                          ንምራ፡ <span className="text-white">{r.serialNumber}</span> ({r.ownership})
+                        <div className="font-semibold text-slate-900">{r.firearmType}</div>
+                        <div className="font-mono text-[10.5px] text-slate-600">
+                          ንምራ፡ <span className="text-slate-900 font-bold">{r.serialNumber}</span> ({r.ownership})
                         </div>
                       </td>
 
                       {/* Bullets & Magazines */}
-                      <td className="py-3 px-4">
-                        <div className="font-bold text-emerald-400">{r.bulletCount} ጥይቶች</div>
-                        <div className="text-[10px] text-slate-400">{r.magazineCount} ካርታ</div>
+                      <td className="py-3 px-4 tabular-nums">
+                        <div className="font-bold text-emerald-800">{r.bulletCount} ጥይቶች</div>
+                        <div className="text-[10.5px] text-slate-600">{r.magazineCount} ካርታ</div>
                       </td>
 
                       {/* Expiry Date */}
-                      <td className="py-3 px-4">
-                        <div className={`font-semibold ${isExpired ? 'text-rose-400 font-bold' : 'text-slate-300'}`}>
+                      <td className="py-3 px-4 tabular-nums">
+                        <div className={`font-semibold ${isExpired ? 'text-rose-700 font-bold' : 'text-slate-700'}`}>
                           {r.expiryDate}
                         </div>
                         {isExpired && (
-                          <span className="text-[9.5px] font-bold text-rose-500">
+                          <span className="text-[10px] font-bold text-rose-700">
                             (ጊዜው ያለፈበት / የታገደ)
                           </span>
                         )}
@@ -266,14 +266,14 @@ export const FirearmsList: React.FC<FirearmsListProps> = ({
 
                       {/* Status */}
                       <td className="py-3 px-4">
-                        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold whitespace-nowrap ${
                           r.status === 'ገቢ የተደረገ' || r.isSurrendered
-                            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                            ? 'bg-rose-50 text-rose-800 border border-rose-200'
                             : !isApproved
-                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                            ? 'bg-amber-50 text-amber-900 border border-amber-200'
                             : isExpired
-                            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                            : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                            ? 'bg-rose-50 text-rose-800 border border-rose-200'
+                            : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                         }`}>
                           {r.status === 'ገቢ የተደረገ' || r.isSurrendered ? (
                             <>
@@ -304,7 +304,7 @@ export const FirearmsList: React.FC<FirearmsListProps> = ({
                               onClick={() => {
                                 onSelectRecord(r, 'idCard');
                               }}
-                              className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-500 shadow cursor-pointer"
+                              className="rounded-lg bg-emerald-700 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-600 shadow-2xs whitespace-nowrap cursor-pointer"
                             >
                               አጽድቅ
                             </button>
@@ -314,12 +314,12 @@ export const FirearmsList: React.FC<FirearmsListProps> = ({
                           <button
                             onClick={() => setSelectedLifecycleRecord(r)}
                             title="መሳሪያ መቀየር፣ ገቢ ማድረግ፣ ጥይትና ካርት መጨመር፣ ወይም ገቢ የሆነውን ሌላ ማውጣት (መታወቂያ ቁጥሩ እንዳለ ሆኖ)"
-                            className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition border bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30 border-indigo-500/40 cursor-pointer shadow-sm"
+                            className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition border bg-indigo-50 text-indigo-900 hover:bg-indigo-100 border-indigo-200 cursor-pointer shadow-2xs whitespace-nowrap"
                           >
-                            <ArrowRightLeft className="h-3.5 w-3.5 text-indigo-400" />
+                            <ArrowRightLeft className="h-3.5 w-3.5 text-indigo-700" />
                             <span>ቅየራ/ገቢ/ጥይት</span>
                             {r.lifecycleHistory && r.lifecycleHistory.length > 0 && (
-                              <span className="rounded-full bg-indigo-500/50 px-1 text-[9px] font-mono text-indigo-100">
+                              <span className="rounded-full bg-indigo-200 px-1.5 text-[9.5px] font-mono font-bold text-indigo-950 tabular-nums">
                                 {r.lifecycleHistory.length}
                               </span>
                             )}
@@ -329,37 +329,37 @@ export const FirearmsList: React.FC<FirearmsListProps> = ({
                           <button
                             onClick={() => onSelectRecord(r, 'idCard')}
                             title={isApproved ? "የኤቲኤም ሳይዝ መታወቂያውን እይ / ፕሪንት አድርግ" : "መታወቂያውን እይ (በሃላፊው እስኪጸድቅ ፕሪንት አይደረግም)"}
-                            className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition border ${
+                            className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition border whitespace-nowrap cursor-pointer ${
                               isApproved 
-                                ? 'bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 border-amber-500/40'
-                                : 'bg-slate-800 text-slate-400 border-slate-700'
+                                ? 'bg-amber-50 text-amber-900 hover:bg-amber-100 border-amber-300'
+                                : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border-slate-300'
                             }`}
                           >
                             <IdCard className="h-3.5 w-3.5" /> 
                             <span>መታወቂያ</span>
-                            {!isApproved && <Lock className="h-3 w-3 text-amber-400" />}
+                            {!isApproved && <Lock className="h-3 w-3 text-amber-700" />}
                           </button>
 
                           {/* View A4 Certificate */}
                           <button
                             onClick={() => onSelectRecord(r, 'certificate')}
                             title={isApproved ? "የA4 ምስክር ወረቀቱን እይ / ፕሪንት አድርግ" : "ሰርቲፊኬቱን እይ (በሃላፊው እስኪጸድቅ ፕሪንት አይደረግም)"}
-                            className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition border ${
+                            className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition border whitespace-nowrap cursor-pointer ${
                               isApproved
-                                ? 'bg-slate-800 text-slate-300 hover:bg-slate-700 border-slate-700'
-                                : 'bg-slate-900 text-slate-500 border-slate-800'
+                                ? 'bg-white text-slate-800 hover:bg-slate-50 border-slate-300'
+                                : 'bg-slate-50 text-slate-500 hover:bg-slate-100 border-slate-200'
                             }`}
                           >
                             <FileText className="h-3.5 w-3.5" /> 
                             <span>ሰርቲፊኬት</span>
-                            {!isApproved && <Lock className="h-3 w-3 text-amber-400" />}
+                            {!isApproved && <Lock className="h-3 w-3 text-amber-700" />}
                           </button>
 
                           {/* Edit (allowed for Admin / when expired or specs change) */}
                           <button
                             onClick={() => onEditRecord(r)}
                             title="መረጃ አሻሽል / Edit"
-                            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+                            className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-950 cursor-pointer"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>
@@ -369,7 +369,7 @@ export const FirearmsList: React.FC<FirearmsListProps> = ({
                             <button
                               onClick={() => renewRegistration(r.id)}
                               title="ፈቃድ አድስ (1 አመት ጨምር)"
-                              className="rounded-lg p-1.5 text-emerald-400 hover:bg-slate-800 hover:text-emerald-300"
+                              className="rounded-lg p-1.5 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900 cursor-pointer"
                             >
                               <RefreshCw className="h-3.5 w-3.5" />
                             </button>
@@ -384,7 +384,7 @@ export const FirearmsList: React.FC<FirearmsListProps> = ({
                                 }
                               }}
                               title="ሰርዝ"
-                              className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-950/40 hover:text-rose-400"
+                              className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-700 cursor-pointer"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>

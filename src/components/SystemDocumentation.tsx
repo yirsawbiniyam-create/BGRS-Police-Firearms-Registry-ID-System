@@ -31,21 +31,21 @@ export const SystemDocumentation: React.FC<SystemDocumentationProps> = ({ onBack
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       {/* Top Action Bar (Hidden on print) */}
-      <div className="no-print flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-800 pb-4 gap-3">
+      <div className="no-print flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4 gap-3">
         <div className="flex items-center gap-3">
           {onBack && (
             <button
               onClick={onBack}
-              className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700 transition cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 transition cursor-pointer shadow-2xs whitespace-nowrap"
             >
               <ArrowLeft className="h-4 w-4" /> ተመለስ
             </button>
           )}
           <div>
-            <h2 className="text-lg font-black text-white font-serif">
+            <h2 className="text-lg font-black text-slate-900 font-serif">
               የሲስተም አጠቃላይ ሰነድ እና ማኑዋል (Official System Document)
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-600">
               የቤኒሻንጉል ጉሙዝ ክልል ፖሊስ ኮሚሽን የጦር መሳሪያ ምዝገባ፣ ቁጥጥር እና ዲጂታል ፈቃድ ሲስተም የተሟላ ሰነድ
             </p>
           </div>
@@ -53,7 +53,7 @@ export const SystemDocumentation: React.FC<SystemDocumentationProps> = ({ onBack
 
         <button
           onClick={handlePrint}
-          className="flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-5 py-2.5 text-xs font-black text-slate-950 hover:bg-amber-400 shadow-md shadow-amber-500/20 transition cursor-pointer self-start sm:self-auto"
+          className="flex items-center justify-center gap-2 rounded-xl bg-blue-900 px-5 py-2.5 text-xs font-black text-white hover:bg-blue-800 shadow-xs transition cursor-pointer self-start sm:self-auto whitespace-nowrap"
         >
           <Printer className="h-4 w-4" />
           <span>ሰነዱን አትም / በPDF አስቀምጥ (Print / Export PDF)</span>
@@ -150,7 +150,7 @@ export const SystemDocumentation: React.FC<SystemDocumentationProps> = ({ onBack
             3. የሲስተሙ ራዕይ (Vision)
           </h3>
           <div className="text-xs sm:text-sm text-slate-800 pl-7">
-            <blockquote className="rounded-xl border-l-4 border-emerald-600 bg-emerald-50/70 p-4 font-semibold text-emerald-950 italic">
+            <blockquote className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 font-semibold text-emerald-950 italic">
               «በቤኒሻንጉል ጉሙዝ ክልል ውስጥ የሚገኝ እያንዳንዱ የጦር መሳሪያ ሙሉ በሙሉ በዲጂታል መረጃ ቋት ተመዝግቦ፣ ቁጥጥር ተደርጎበት እና በፈጣን የደህንነት ማረጋገጫ ተደግፎ የክልሉን ማህበረሰብ ሰላምና ጸጥታ በዘላቂነት ማረጋገጥ።»
             </blockquote>
           </div>

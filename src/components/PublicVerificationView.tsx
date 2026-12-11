@@ -108,10 +108,10 @@ export const PublicVerificationView: React.FC<PublicVerificationViewProps> = ({
   // 1. Minimal Fast Loading Screen (View-only, zero navigation)
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 p-4 text-white select-none">
+      <div className="flex min-h-screen items-center justify-center bg-[#f4f6f9] p-4 text-slate-900 select-none">
         <div className="flex flex-col items-center gap-3 text-center">
-          <Loader2 className="h-9 w-9 animate-spin text-amber-400" />
-          <span className="text-sm font-black text-amber-300">በማረጋገጥ ላይ...</span>
+          <Loader2 className="h-9 w-9 animate-spin text-blue-900" />
+          <span className="text-sm font-black text-blue-950">በማረጋገጥ ላይ...</span>
         </div>
       </div>
     );
@@ -122,10 +122,10 @@ export const PublicVerificationView: React.FC<PublicVerificationViewProps> = ({
   // 2. Unregistered OR Not Approved by Manager -> Show NOTHING of the ID card / person details!
   if (!record || !isApproved) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 p-4 text-white select-none">
-        <div className="flex max-w-sm flex-col items-center gap-3 rounded-2xl border-2 border-rose-700 bg-rose-950/60 px-6 py-7 text-center shadow-2xl">
-          <XCircle className="h-12 w-12 text-rose-500" />
-          <p className="text-base font-black text-rose-300">
+      <div className="flex min-h-screen items-center justify-center bg-[#f4f6f9] p-4 text-slate-900 select-none">
+        <div className="flex max-w-sm flex-col items-center gap-3 rounded-2xl border-2 border-rose-300 bg-rose-50 px-6 py-7 text-center shadow-lg">
+          <XCircle className="h-12 w-12 text-rose-700" />
+          <p className="text-base font-black text-rose-900">
             ያልተመዘገበ ወይም በሃላፊ ያልተፈቀደ መታወቂያ
           </p>
         </div>
@@ -140,20 +140,20 @@ export const PublicVerificationView: React.FC<PublicVerificationViewProps> = ({
 
   // 3. Approved & Registered -> Show ONLY Authenticity Status + Front ID Card (View-Only, Zero Extra Text/Navigation)
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-950 px-3 py-6 text-slate-100 select-none">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#f4f6f9] px-3 py-6 text-slate-900 select-none">
       {isInvalid ? (
-        <div className="flex items-center gap-2 rounded-xl border-2 border-rose-600 bg-rose-950/85 px-5 py-2.5 text-center shadow-lg">
-          <ShieldAlert className="h-5 w-5 shrink-0 text-rose-400" />
-          <span className="text-sm font-black text-rose-200">
+        <div className="flex items-center gap-2 rounded-xl border-2 border-rose-300 bg-rose-50 px-5 py-2.5 text-center shadow-sm">
+          <ShieldAlert className="h-5 w-5 shrink-0 text-rose-700" />
+          <span className="text-sm font-black text-rose-900">
             {isExpired
               ? 'የማያገልግል መሳሪያ ፈቃድ — ፈቃዱ አያገለግልም'
               : 'የማያገልግል መሳሪያ ፈቃድ — ታግዷል / ገቢ ተደርጓል'}
           </span>
         </div>
       ) : (
-        <div className="flex items-center gap-2 rounded-xl border-2 border-emerald-500 bg-emerald-950/80 px-5 py-2.5 text-center shadow-lg">
-          <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
-          <span className="text-sm font-black text-emerald-300">
+        <div className="flex items-center gap-2 rounded-xl border-2 border-emerald-300 bg-emerald-50 px-5 py-2.5 text-center shadow-sm">
+          <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" />
+          <span className="text-sm font-black text-emerald-900">
             ትክክለኛ እና በሃላፊ የጸደቀ መታወቂያ
           </span>
         </div>
