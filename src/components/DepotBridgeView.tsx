@@ -77,6 +77,7 @@ export const DepotBridgeView: React.FC<DepotBridgeViewProps> = ({
   const [entryNationalId, setEntryNationalId] = useState('');
   const [entryPhone, setEntryPhone] = useState('');
   const [entryFirearmType, setEntryFirearmType] = useState('ክላሽንኮቭ (AK-47)');
+  const [entryCustomFirearmType, setEntryCustomFirearmType] = useState('');
   const [entrySerial, setEntrySerial] = useState('');
   const [entryWeaponCode, setEntryWeaponCode] = useState('');
   const [entryBullets, setEntryBullets] = useState(30);
@@ -145,6 +146,13 @@ export const DepotBridgeView: React.FC<DepotBridgeViewProps> = ({
       alert('እባክዎ ሙሉ ስም እና የመሳሪያውን ንምራ ቁጥር (Serial Number) ያስገቡ!');
       return;
     }
+    if (entryFirearmType === 'ሌላ አይነት' && !entryCustomFirearmType.trim()) {
+      alert('እባክዎ "ሌላ አይነት" ስለመረጡ የመሳሪያውን አይነት ይጻፉ!');
+      return;
+    }
+
+    const resolvedEntryFirearmType =
+      entryFirearmType === 'ሌላ አይነት' ? entryCustomFirearmType.trim() : entryFirearmType;
 
     setIsSubmittingDispatch(true);
     try {
@@ -171,7 +179,7 @@ export const DepotBridgeView: React.FC<DepotBridgeViewProps> = ({
             : entryNationalId.trim() || 'በግል መታወቂያ',
         ownership: entryOwnership,
         mechanism: entryMechanism,
-        firearmType: entryFirearmType,
+        firearmType: resolvedEntryFirearmType,
         serialNumber: entrySerial.trim(),
         weaponCode: entryWeaponCode.trim(),
         bulletCount: Number(entryBullets) || 0,
@@ -186,6 +194,7 @@ export const DepotBridgeView: React.FC<DepotBridgeViewProps> = ({
       setEntryName('');
       setEntrySerial('');
       setEntryWeaponCode('');
+      setEntryCustomFirearmType('');
       setEntryPhone('');
       setEntryPoliceDigitalId('');
       setEntryNationalId('');
@@ -858,7 +867,18 @@ export const DepotBridgeView: React.FC<DepotBridgeViewProps> = ({
                     <option value="ሽጉጥ (Makarov 9mm)">ሽጉጥ (Makarov 9mm)</option>
                     <option value="ሽጉጥ (Star/Beretta)">ሽጉጥ (Star / Beretta)</option>
                     <option value="ኤም-16 (M-16)">ኤም-16 (M-16)</option>
+                    <option value="ሌላ አይነት">ሌላ አይነት (በእጅ ይጻፉ)</option>
                   </select>
+                  {entryFirearmType === 'ሌላ አይነት' && (
+                    <input
+                      type="text"
+                      required
+                      value={entryCustomFirearmType}
+                      onChange={(e) => setEntryCustomFirearmType(e.target.value)}
+                      placeholder="የመሳሪያውን አይነት እዚህ ይጻፉ..."
+                      className="mt-2 w-full rounded-xl border border-blue-300 bg-blue-50/40 px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
+                    />
+                  )}
                 </div>
 
                 <div>

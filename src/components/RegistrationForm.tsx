@@ -60,7 +60,25 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
   const [nationalIdIssueDate, setNationalIdIssueDate] = useState(initialData?.nationalIdIssueDate || depotDispatch?.nationalIdIssueDate || '2016-01-10');
 
   // Firearm Details
-  const [firearmType, setFirearmType] = useState(initialData?.firearmType || depotDispatch?.firearmType || 'ክላሽንኮቭ (AK-47)');
+  const PRESET_FIREARM_TYPES = [
+    'ክላሽንኮቭ (AK-47)',
+    'ሽጉጥ (Makarov 9mm)',
+    'ሽጉጥ (Star/Beretta)',
+    'ስናይፐር (SVD Dragunov)',
+    'ኤም-16 (M-16)',
+    'ብሬን (Bren Gun)',
+  ];
+  const initialFirearmType = initialData?.firearmType || depotDispatch?.firearmType || 'ክላሽንኮቭ (AK-47)';
+  const isInitialPreset = PRESET_FIREARM_TYPES.includes(initialFirearmType);
+  const [firearmTypeOption, setFirearmTypeOption] = useState(
+    isInitialPreset ? initialFirearmType : 'ሌላ አይነት'
+  );
+  const [customFirearmType, setCustomFirearmType] = useState(
+    isInitialPreset || initialFirearmType === 'ሌላ አይነት' || initialFirearmType === 'ሌላ'
+      ? ''
+      : initialFirearmType
+  );
+  const firearmType = firearmTypeOption === 'ሌላ አይነት' ? customFirearmType.trim() : firearmTypeOption;
   const [serialNumber, setSerialNumber] = useState(initialData?.serialNumber || depotDispatch?.serialNumber || '');
   const [weaponCode, setWeaponCode] = useState(initialData?.weaponCode || depotDispatch?.weaponCode || '');
   const [bulletCount, setBulletCount] = useState<number | ''>(initialData?.bulletCount ?? depotDispatch?.bulletCount ?? 30);
@@ -137,6 +155,10 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
 
     if (!fullName.trim()) {
       alert('እባክዎ ሙሉ ስም ያስገቡ!');
+      return;
+    }
+    if (firearmTypeOption === 'ሌላ አይነት' && !customFirearmType.trim()) {
+      alert('እባክዎ "ሌላ አይነት" ስለመረጡ የመሳሪያውን አይነት ስም ይጻፉ!');
       return;
     }
     if (!serialNumber.trim()) {
@@ -583,8 +605,8 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                 7. የመሳሪያው አይነት (Firearm Type) *
               </label>
               <select
-                value={firearmType}
-                onChange={(e) => setFirearmType(e.target.value)}
+                value={firearmTypeOption}
+                onChange={(e) => setFirearmTypeOption(e.target.value)}
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
               >
                 <option value="ክላሽንኮቭ (AK-47)">ክላሽንኮቭ (AK-47)</option>
@@ -593,8 +615,23 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                 <option value="ስናይፐር (SVD Dragunov)">ስናይፐር (SVD Dragunov)</option>
                 <option value="ኤም-16 (M-16)">ኤም-16 (M-16)</option>
                 <option value="ብሬን (Bren Gun)">ብሬን (Bren Gun)</option>
-                <option value="ሌላ አይነት">ሌላ አይነት</option>
+                <option value="ሌላ አይነት">ሌላ አይነት (በእጅ ይጻፉ)</option>
               </select>
+              {firearmTypeOption === 'ሌላ አይነት' && (
+                <div className="mt-2">
+                  <label className="block text-[11px] font-bold text-blue-900 mb-1">
+                    የመሳሪያውን አይነት እዚህ ይጻፉ *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={customFirearmType}
+                    onChange={(e) => setCustomFirearmType(e.target.value)}
+                    placeholder="ለምሳሌ፡ ሽጉጥ (Glock 19) ወይም ካርባይን..."
+                    className="w-full rounded-xl border border-blue-300 bg-blue-50/40 px-3 py-2 text-sm font-medium text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
+                  />
+                </div>
+              )}
             </div>
 
             <div>

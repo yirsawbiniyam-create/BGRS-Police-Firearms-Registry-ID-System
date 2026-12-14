@@ -41,9 +41,26 @@ export const FirearmLifecycleModal: React.FC<FirearmLifecycleModalProps> = ({
   const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
+  const LIFECYCLE_FIREARM_PRESETS = [
+    'ክላሽንኮቭ (AK-47)',
+    'ሽጉጥ (Makarov 9mm)',
+    'ሽጉጥ (Star Pistol)',
+    'ሽጉጥ (Beretta 9mm)',
+    'ሽጉጥ (Glock 19)',
+    'ስናይፐር (Dragunov)',
+    'ቀላል መትረየስ (RPK)',
+    'ኤም-16 (M16 Rifle)',
+    'አዳኝ ጠመንጃ (Hunting Rifle)',
+  ];
+  const isReplacePreset = LIFECYCLE_FIREARM_PRESETS.includes(registration.firearmType);
+
   // Tab 1: Replace Firearm Form State
   const [replaceData, setReplaceData] = useState({
-    firearmType: registration.firearmType,
+    firearmType: isReplacePreset ? registration.firearmType : 'ሌላ አይነት',
+    customFirearmType:
+      isReplacePreset || registration.firearmType === 'ሌላ አይነት' || registration.firearmType === 'ሌላ'
+        ? ''
+        : registration.firearmType,
     serialNumber: '',
     weaponCode: '',
     bulletCount: registration.bulletCount,
@@ -77,6 +94,7 @@ export const FirearmLifecycleModal: React.FC<FirearmLifecycleModalProps> = ({
   // Tab 4: Re-issue Firearm Form State
   const [reissueData, setReissueData] = useState({
     firearmType: 'ክላሽንኮቭ (AK-47)',
+    customFirearmType: '',
     serialNumber: '',
     weaponCode: '',
     bulletCount: 60,
@@ -93,6 +111,10 @@ export const FirearmLifecycleModal: React.FC<FirearmLifecycleModalProps> = ({
   // Handle Replace Firearm Submit
   const handleReplaceSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (replaceData.firearmType === 'ሌላ አይነት' && !replaceData.customFirearmType.trim()) {
+      setErrorMsg('እባክዎ "ሌላ አይነት" ስለመረጡ የአዲሱን መሳሪያ አይነት ይጻፉ!');
+      return;
+    }
     if (!replaceData.reason.trim()) {
       setErrorMsg('እባክዎ የመሳሪያውን የቅየራ ምክንያት ያስገቡ!');
       return;
@@ -102,13 +124,18 @@ export const FirearmLifecycleModal: React.FC<FirearmLifecycleModalProps> = ({
       return;
     }
 
+    const resolvedReplaceType =
+      replaceData.firearmType === 'ሌላ አይነት'
+        ? replaceData.customFirearmType.trim()
+        : replaceData.firearmType;
+
     setLoading(true);
     setErrorMsg('');
     try {
       await replaceFirearm(
         registration.id,
         {
-          firearmType: replaceData.firearmType,
+          firearmType: resolvedReplaceType,
           serialNumber: replaceData.serialNumber.trim(),
           weaponCode: replaceData.weaponCode.trim() || `መ/ቁ ${Math.floor(1000 + Math.random() * 9000)}`,
           bulletCount: Number(replaceData.bulletCount),
@@ -202,6 +229,10 @@ export const FirearmLifecycleModal: React.FC<FirearmLifecycleModalProps> = ({
   // Handle Re-issue Submit
   const handleReissueSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (reissueData.firearmType === 'ሌላ አይነት' && !reissueData.customFirearmType.trim()) {
+      setErrorMsg('እባክዎ "ሌላ አይነት" ስለመረጡ የአዲሱን መሳሪያ አይነት ይጻፉ!');
+      return;
+    }
     if (!reissueData.reason.trim()) {
       setErrorMsg('እባክዎ ሌላ መሳሪያ የመስጠት/የማውጣት ህጋዊ ምክንያት ያስገቡ!');
       return;
@@ -211,13 +242,18 @@ export const FirearmLifecycleModal: React.FC<FirearmLifecycleModalProps> = ({
       return;
     }
 
+    const resolvedReissueType =
+      reissueData.firearmType === 'ሌላ አይነት'
+        ? reissueData.customFirearmType.trim()
+        : reissueData.firearmType;
+
     setLoading(true);
     setErrorMsg('');
     try {
       await reissueFirearm(
         registration.id,
         {
-          firearmType: reissueData.firearmType,
+          firearmType: resolvedReissueType,
           serialNumber: reissueData.serialNumber.trim(),
           weaponCode: reissueData.weaponCode.trim() || `መ/ቁ ${Math.floor(1000 + Math.random() * 9000)}`,
           bulletCount: Number(reissueData.bulletCount),
@@ -423,7 +459,18 @@ export const FirearmLifecycleModal: React.FC<FirearmLifecycleModalProps> = ({
                     <option value="ቀላል መትረየስ (RPK)">ቀላል መትረየስ (RPK)</option>
                     <option value="ኤም-16 (M16 Rifle)">ኤም-16 (M16 Rifle)</option>
                     <option value="አዳኝ ጠመንጃ (Hunting Rifle)">አዳኝ ጠመንጃ (Hunting Rifle)</option>
+                    <option value="ሌላ አይነት">ሌላ አይነት (በእጅ ይጻፉ)</option>
                   </select>
+                  {replaceData.firearmType === 'ሌላ አይነት' && (
+                    <input
+                      type="text"
+                      required
+                      value={replaceData.customFirearmType}
+                      onChange={(e) => setReplaceData({ ...replaceData, customFirearmType: e.target.value })}
+                      placeholder="የመሳሪያውን አይነት እዚህ ይጻፉ..."
+                      className="mt-2 w-full rounded-xl border border-blue-300 bg-blue-50/40 px-3 py-2 text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
+                    />
+                  )}
                 </div>
 
                 <div>
@@ -839,7 +886,19 @@ export const FirearmLifecycleModal: React.FC<FirearmLifecycleModalProps> = ({
                     <option value="ስናይፐር (Dragunov)">ስናይፐር (Dragunov)</option>
                     <option value="ቀላል መትረየስ (RPK)">ቀላል መትረየስ (RPK)</option>
                     <option value="ኤም-16 (M16 Rifle)">ኤም-16 (M16 Rifle)</option>
+                    <option value="አዳኝ ጠመንጃ (Hunting Rifle)">አዳኝ ጠመንጃ (Hunting Rifle)</option>
+                    <option value="ሌላ አይነት">ሌላ አይነት (በእጅ ይጻፉ)</option>
                   </select>
+                  {reissueData.firearmType === 'ሌላ አይነት' && (
+                    <input
+                      type="text"
+                      required
+                      value={reissueData.customFirearmType}
+                      onChange={(e) => setReissueData({ ...reissueData, customFirearmType: e.target.value })}
+                      placeholder="የመሳሪያውን አይነት እዚህ ይጻፉ..."
+                      className="mt-2 w-full rounded-xl border border-blue-300 bg-blue-50/40 px-3 py-2 text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
+                    />
+                  )}
                 </div>
 
                 <div>
