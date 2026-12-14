@@ -51,10 +51,23 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
   const isSurrendered = registration.status === 'ገቢ የተደረገ' || registration.isSurrendered;
   const serialBarcode = encodeCode128B(registration.serialNumber || 'SN-0000');
   const isDepotPolice = registration.sourceType === 'DEPOT_POLICE';
+  const DEFAULT_OFFICIAL_NAME = 'ኮማንደር መንግስቱ በቀለ';
+  const isCustomOfficialName = (name?: string) => {
+    const trimmed = name?.trim();
+    return Boolean(trimmed && trimmed !== DEFAULT_OFFICIAL_NAME);
+  };
   const adminSavedOfficialName = credentials?.official?.fullName?.trim();
   const displayApproverName = isDepotPolice
     ? (registration.approverName || registration.approvedBy || adminSavedOfficialName || 'የግምጃ ቤት ሃላፊ')
-    : (adminSavedOfficialName || registration.approverName || registration.approvedBy || 'ኮማንደር መንግስቱ በቀለ');
+    : (
+        (isCustomOfficialName(adminSavedOfficialName) ? adminSavedOfficialName : '') ||
+        (isCustomOfficialName(registration.approvedBy) ? registration.approvedBy?.trim() : '') ||
+        (isCustomOfficialName(registration.approverName) ? registration.approverName?.trim() : '') ||
+        adminSavedOfficialName ||
+        registration.approvedBy ||
+        registration.approverName ||
+        DEFAULT_OFFICIAL_NAME
+      );
 
   // Verification URL that will be encoded inside the QR Code
   const verificationUrl = `${window.location.origin}${window.location.pathname}?verify=${encodeURIComponent(

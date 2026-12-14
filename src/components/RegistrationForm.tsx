@@ -233,12 +233,15 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
           photoUrl,
           ownerSignature,
           registrarName,
-          registrarSignature: registrarSignature || DEFAULT_REGISTRAR_SIGNATURE,
+          registrarSignature:
+            registrarSignature && registrarSignature !== DEFAULT_REGISTRAR_SIGNATURE && registrarSignature !== branding.defaultRegistrarSignature
+              ? registrarSignature
+              : '',
           approverName: nextApproverName,
           ...(shouldResubmitForApproval ? { status: 'በሂደት ላይ' as const, rejectionReason: '' } : {}),
         };
 
-        updateRegistration(initialData.id, updatePayload);
+        await updateRegistration(initialData.id, updatePayload);
 
         const updated: FirearmRegistration = {
           ...initialData,
@@ -275,9 +278,12 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
           photoUrl,
           ownerSignature: ownerSignature || DEFAULT_REGISTRAR_SIGNATURE,
           registrarName,
-          registrarSignature: registrarSignature || DEFAULT_REGISTRAR_SIGNATURE,
+          registrarSignature:
+            registrarSignature && registrarSignature !== DEFAULT_REGISTRAR_SIGNATURE && registrarSignature !== branding.defaultRegistrarSignature
+              ? registrarSignature
+              : '',
           approverName: officialApproverName,
-          approverSignature: branding.defaultApproverSignature,
+          approverSignature: '',
         });
         onSuccess(saved, targetAction);
       } else {
@@ -310,9 +316,12 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
           photoUrl,
           ownerSignature: ownerSignature || DEFAULT_REGISTRAR_SIGNATURE,
           registrarName,
-          registrarSignature: registrarSignature || DEFAULT_REGISTRAR_SIGNATURE,
+          registrarSignature:
+            registrarSignature && registrarSignature !== DEFAULT_REGISTRAR_SIGNATURE && registrarSignature !== branding.defaultRegistrarSignature
+              ? registrarSignature
+              : '',
           approverName: officialApproverName,
-          approverSignature: branding.defaultApproverSignature,
+          approverSignature: '',
         });
         onSuccess(saved, targetAction);
       }

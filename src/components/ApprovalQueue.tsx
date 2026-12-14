@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSystem } from '../context/SystemContext.tsx';
 import { FirearmRegistration } from '../types/index.ts';
 import { 
@@ -11,7 +11,8 @@ import {
   AlertCircle, 
   Search,
   Lock,
-  UserCheck
+  UserCheck,
+  RefreshCw
 } from 'lucide-react';
 
 interface ApprovalQueueProps {
@@ -19,41 +20,66 @@ interface ApprovalQueueProps {
 }
 
 export const ApprovalQueue: React.FC<ApprovalQueueProps> = ({ onViewRecord }) => {
-  const { records, approveRegistration, rejectRegistration, user, credentials } = useSystem();
+  const {
+    records,
+    approveRegistration,
+    rejectRegistration,
+    refreshFromFirestore,
+    isRefreshing,
+    user,
+    credentials,
+  } = useSystem();
   const [rejectingRecordId, setRejectingRecordId] = useState<string | null>(null);
   const [approvalNotes, setApprovalNotes] = useState('');
   const [rejectionReason, setRejectionReason] = useState('');
+  const [processingId, setProcessingId] = useState<string | null>(null);
   const [actionSuccessMsg, setActionSuccessMsg] = useState<string | null>(null);
   const [actionErrorMsg, setActionErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    refreshFromFirestore();
+  }, []);
 
   const officialDisplayName = credentials.official.fullName?.trim() || 'ኮማንደር መንግስቱ በቀለ';
   const pendingRecords = records.filter((r) => r.status === 'በሂደት ላይ');
   const isOfficialUser = user?.role === 'OFFICIAL';
 
-  const handleApprove = (id: string, name: string, hasDepotLink?: boolean) => {
+  const handleApprove = async (id: string, name: string, hasDepotLink?: boolean) => {
+    if (processingId) return;
     setActionErrorMsg(null);
-    approveRegistration(id, officialDisplayName || user?.fullName, approvalNotes || 'በይፋ ተረጋግጦ ጸድቋል');
-    setActionSuccessMsg(
-      hasDepotLink
-        ? `የ${name} የጦር መሳሪያ ምዝገባ በ${officialDisplayName} በይፋ ጸድቋል! ፕሪንት ማድረግ ተፈቅዷል፣ ለግምጃ ቤቱም በቀጥታ ተሳውቋል፡፡`
-        : `የ${name} የጦር መሳሪያ ምዝገባ በ${officialDisplayName} በይፋ ጸድቋል! ፕሪንት ማድረግ ተፈቅዷል፡፡`
-    );
-    setRejectingRecordId(null);
-    setApprovalNotes('');
-    setTimeout(() => setActionSuccessMsg(null), 4000);
+    setProcessingId(id);
+    try {
+      await approveRegistration(id, officialDisplayName || user?.fullName, approvalNotes || 'በይፋ ተረጋግጦ ጸድቋል');
+      setActionSuccessMsg(
+        hasDepotLink
+          ? `የ${name} የጦር መሳሪያ ምዝገባ በ${officialDisplayName} በይፋ ጸድቋል! ፕሪንት ማድረግ ተፈቅዷል፣ ለግምጃ ቤቱም በቀጥታ ተሳውቋል፡፡`
+          : `የ${name} የጦር መሳሪያ ምዝገባ በ${officialDisplayName} በይፋ ጸድቋል! ፕሪንት ማድረግ ተፈቅዷል፡፡`
+      );
+      setRejectingRecordId(null);
+      setApprovalNotes('');
+      setTimeout(() => setActionSuccessMsg(null), 4000);
+    } finally {
+      setProcessingId(null);
+    }
   };
 
-  const handleReject = (id: string, name: string) => {
+  const handleReject = async (id: string, name: string) => {
+    if (processingId) return;
     if (!rejectionReason.trim()) {
       setActionErrorMsg('እባክዎ የተከለከለበትን / ማስተካከያ የሚያስፈልገውን ምክንያት ይግለጹ!');
       return;
     }
     setActionErrorMsg(null);
-    rejectRegistration(id, rejectionReason.trim());
-    setActionSuccessMsg(`የ${name} የጦር መሳሪያ ምዝገባ ውድቅ ተደርጓል፡፡`);
-    setRejectingRecordId(null);
-    setRejectionReason('');
-    setTimeout(() => setActionSuccessMsg(null), 4000);
+    setProcessingId(id);
+    try {
+      await rejectRegistration(id, rejectionReason.trim());
+      setActionSuccessMsg(`የ${name} የጦር መሳሪያ ምዝገባ ውድቅ ተደርጓል፡፡`);
+      setRejectingRecordId(null);
+      setRejectionReason('');
+      setTimeout(() => setActionSuccessMsg(null), 4000);
+    } finally {
+      setProcessingId(null);
+    }
   };
 
   return (
@@ -77,7 +103,16 @@ export const ApprovalQueue: React.FC<ApprovalQueueProps> = ({ onViewRecord }) =>
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => refreshFromFirestore()}
+            disabled={isRefreshing}
+            className="flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-bold text-blue-900 hover:bg-blue-100 transition cursor-pointer disabled:opacity-60 shadow-2xs whitespace-nowrap"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+            {isRefreshing ? 'በማምጣት ላይ...' : 'አዲስ መዝገቦችን አምጣ (Refresh)'}
+          </button>
           <span className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-bold text-amber-900 tabular-nums shadow-2xs">
             {pendingRecords.length} ማረጋገጫ የሚጠብቁ ሰነዶች
           </span>
@@ -224,22 +259,24 @@ export const ApprovalQueue: React.FC<ApprovalQueueProps> = ({ onViewRecord }) =>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
+                        disabled={processingId === r.id}
                         onClick={() => {
                           setActionErrorMsg(null);
                           setRejectionReason('');
                           setRejectingRecordId(rejectingRecordId === r.id ? null : r.id);
                         }}
-                        className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800 hover:bg-rose-100 cursor-pointer whitespace-nowrap"
+                        className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800 hover:bg-rose-100 cursor-pointer whitespace-nowrap disabled:opacity-50"
                       >
                         መልስ / ከልክል
                       </button>
                       <button
                         type="button"
+                        disabled={processingId === r.id}
                         onClick={() => handleApprove(r.id, r.fullName, Boolean(r.depotDispatchId))}
-                        className="flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-black text-white shadow-xs hover:bg-emerald-600 active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                        className="flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-black text-white shadow-xs hover:bg-emerald-600 active:scale-[0.98] cursor-pointer whitespace-nowrap disabled:opacity-60"
                       >
                         <UserCheck className="h-4 w-4" />
-                        አጽድቅ እና ፕሪንት ፍቀድ
+                        {processingId === r.id ? 'በማጽደቅ ላይ...' : 'አጽድቅ እና ፕሪንት ፍቀድ'}
                       </button>
                     </div>
                   ) : (

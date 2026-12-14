@@ -12,6 +12,7 @@ import {
   getDoc,
   getDocs,
   setDoc,
+  deleteDoc,
 } from 'firebase/firestore';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -174,6 +175,16 @@ async function startServer() {
     next();
   });
 
+  // In-memory mirror to bridge temporary Firestore client unavailability within the active server instance
+  const serverRecordsMirror = new Map<string, Record<string, unknown>>();
+
+  const normalizeRecordPrefix = (rec: Record<string, unknown>) => {
+    if (typeof rec.idCardNumber === 'string' && rec.idCardNumber.includes('ቤጌፖ')) {
+      return { ...rec, idCardNumber: rec.idCardNumber.replace(/ቤጌፖ/g, 'ቤጉፖ') };
+    }
+    return rec;
+  };
+
   // Health check
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({
@@ -181,6 +192,189 @@ async function startServer() {
       service: 'BGRS Police Firearms Registry & Depot Bridge',
       timestamp: new Date().toISOString(),
     });
+  });
+
+  // Records Relay API (Guarantees Admin -> Official -> Printer cross-device & same-origin Firestore delivery)
+  app.get('/api/records', async (_req: Request, res: Response) => {
+    try {
+      const mergedMap = new Map<string, Record<string, unknown>>();
+      serverRecordsMirror.forEach((rec, id) => {
+        mergedMap.set(id, normalizeRecordPrefix(rec));
+      });
+
+      let loadedFromFirestore = false;
+      try {
+        const snap = await getDocs(collection(db, 'firearms_records'));
+        snap.forEach((d) => {
+          const remoteRec = normalizeRecordPrefix(d.data() as Record<string, unknown>);
+          const recId = String(remoteRec.id || d.id);
+          const existing = mergedMap.get(recId);
+          const remoteUpdated = new Date(String(remoteRec.updatedAt || remoteRec.createdAt || 0)).getTime();
+          const localUpdated = existing
+            ? new Date(String(existing.updatedAt || existing.createdAt || 0)).getTime()
+            : 0;
+          if (!existing || remoteUpdated >= localUpdated) {
+            mergedMap.set(recId, { ...remoteRec, id: recId });
+            serverRecordsMirror.set(recId, { ...remoteRec, id: recId });
+          }
+        });
+        loadedFromFirestore = true;
+      } catch (fsErr) {
+        console.warn('GET /api/records Firestore read notice:', fsErr);
+      }
+
+      const records = Array.from(mergedMap.values()).sort(
+        (a, b) =>
+          new Date(String(b.createdAt || 0)).getTime() -
+          new Date(String(a.createdAt || 0)).getTime()
+      );
+
+      res.json({ ok: true, loadedFromFirestore, count: records.length, records });
+    } catch (err) {
+      console.error('Error in GET /api/records:', err);
+      res.status(500).json({ ok: false, error: 'Failed to fetch records.' });
+    }
+  });
+
+  app.post('/api/records', async (req: Request, res: Response) => {
+    try {
+      const rawRecord = req.body;
+      if (!rawRecord || typeof rawRecord !== 'object' || !rawRecord.id) {
+        res.status(400).json({ ok: false, error: 'Record object with valid id is required.' });
+        return;
+      }
+
+      const cleanRecord = stripUndefined(normalizeRecordPrefix(rawRecord as Record<string, unknown>));
+      const recordId = String(cleanRecord.id);
+      serverRecordsMirror.set(recordId, cleanRecord);
+
+      let persistedToFirestore = false;
+      try {
+        await setDoc(doc(db, 'firearms_records', recordId), cleanRecord, { merge: true });
+        persistedToFirestore = true;
+      } catch (fsErr) {
+        console.warn(`POST /api/records Firestore write notice for ${recordId}:`, fsErr);
+      }
+
+      res.status(persistedToFirestore ? 201 : 202).json({
+        ok: true,
+        persistedToFirestore,
+        record: cleanRecord,
+      });
+    } catch (err) {
+      console.error('Error in POST /api/records:', err);
+      res.status(500).json({ ok: false, error: 'Failed to save record.' });
+    }
+  });
+
+  app.patch('/api/records/:id', async (req: Request, res: Response) => {
+    try {
+      const recordId = String(req.params.id || '').trim();
+      const rawUpdates = req.body;
+      if (!recordId || !rawUpdates || typeof rawUpdates !== 'object') {
+        res.status(400).json({ ok: false, error: 'Record id and update payload are required.' });
+        return;
+      }
+
+      const cleanUpdates = stripUndefined({
+        ...(rawUpdates as Record<string, unknown>),
+        updatedAt: String((rawUpdates as Record<string, unknown>).updatedAt || new Date().toISOString()),
+      });
+
+      const existing = serverRecordsMirror.get(recordId);
+      if (existing) {
+        serverRecordsMirror.set(recordId, normalizeRecordPrefix({ ...existing, ...cleanUpdates }));
+      }
+
+      let persistedToFirestore = false;
+      try {
+        await setDoc(doc(db, 'firearms_records', recordId), cleanUpdates, { merge: true });
+        persistedToFirestore = true;
+      } catch (fsErr) {
+        console.warn(`PATCH /api/records/${recordId} Firestore write notice:`, fsErr);
+      }
+
+      res.json({ ok: true, persistedToFirestore, id: recordId });
+    } catch (err) {
+      console.error('Error in PATCH /api/records/:id:', err);
+      res.status(500).json({ ok: false, error: 'Failed to update record.' });
+    }
+  });
+
+  app.delete('/api/records/:id', async (req: Request, res: Response) => {
+    try {
+      const recordId = String(req.params.id || '').trim();
+      if (!recordId) {
+        res.status(400).json({ ok: false, error: 'Record id is required.' });
+        return;
+      }
+      serverRecordsMirror.delete(recordId);
+      try {
+        await deleteDoc(doc(db, 'firearms_records', recordId));
+      } catch (fsErr) {
+        console.warn(`DELETE /api/records/${recordId} Firestore delete notice:`, fsErr);
+      }
+      res.json({ ok: true, id: recordId });
+    } catch (err) {
+      console.error('Error in DELETE /api/records/:id:', err);
+      res.status(500).json({ ok: false, error: 'Failed to delete record.' });
+    }
+  });
+
+  // Config & Credentials Relay API (Ensures Official's name & credentials always reach Certificate, ID Card, and all sessions)
+  let serverCredentialsMirror: Record<string, unknown> | null = null;
+
+  app.get('/api/config', async (_req: Request, res: Response) => {
+    try {
+      let authCredentials: Record<string, unknown> | null = serverCredentialsMirror;
+      let brandingMeta: Record<string, unknown> | null = null;
+
+      try {
+        const [credSnap, brandingSnap] = await Promise.all([
+          getDoc(doc(db, 'system_config', 'auth_credentials')),
+          getDoc(doc(db, 'system_config', 'branding')),
+        ]);
+        if (credSnap.exists()) {
+          authCredentials = credSnap.data() as Record<string, unknown>;
+          serverCredentialsMirror = authCredentials;
+        }
+        if (brandingSnap.exists()) {
+          brandingMeta = brandingSnap.data() as Record<string, unknown>;
+        }
+      } catch (fsErr) {
+        console.warn('GET /api/config Firestore read notice:', fsErr);
+      }
+
+      res.json({ ok: true, authCredentials, brandingMeta });
+    } catch (err) {
+      console.error('Error in GET /api/config:', err);
+      res.status(500).json({ ok: false, error: 'Failed to load config.' });
+    }
+  });
+
+  app.post('/api/config/credentials', async (req: Request, res: Response) => {
+    try {
+      const creds = req.body;
+      if (!creds || !creds.admin?.username || !creds.official?.username) {
+        res.status(400).json({ ok: false, error: 'Valid credentials object is required.' });
+        return;
+      }
+      const cleanCreds = stripUndefined(creds as Record<string, unknown>);
+      serverCredentialsMirror = cleanCreds;
+
+      let persistedToFirestore = false;
+      try {
+        await setDoc(doc(db, 'system_config', 'auth_credentials'), cleanCreds, { merge: true });
+        persistedToFirestore = true;
+      } catch (fsErr) {
+        console.warn('POST /api/config/credentials Firestore write notice:', fsErr);
+      }
+
+      res.json({ ok: true, persistedToFirestore });
+    } catch (err) {
+      console.error('Error in POST /api/config/credentials:', err);
+      res.status(500).json({ ok: false, error: 'Failed to save credentials.' });
+    }
   });
 
   // 1. Incoming Dispatch Webhook from the Depot System (ግምጃ ቤት -> ሲስተም)

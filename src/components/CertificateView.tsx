@@ -30,10 +30,23 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
   const isExpired = new Date(registration.expiryDate) < new Date();
   const isSurrendered = registration.status === 'ገቢ የተደረገ' || registration.isSurrendered;
   const isDepotPolice = registration.sourceType === 'DEPOT_POLICE';
+  const DEFAULT_OFFICIAL_NAME = 'ኮማንደር መንግስቱ በቀለ';
+  const isCustomOfficialName = (name?: string) => {
+    const trimmed = name?.trim();
+    return Boolean(trimmed && trimmed !== DEFAULT_OFFICIAL_NAME);
+  };
   const adminSavedOfficialName = credentials?.official?.fullName?.trim();
   const displayApproverName = isDepotPolice
     ? (registration.approverName || registration.approvedBy || adminSavedOfficialName || 'የግምጃ ቤት ሃላፊ')
-    : (adminSavedOfficialName || registration.approverName || registration.approvedBy || 'ኮማንደር መንግስቱ በቀለ');
+    : (
+        (isCustomOfficialName(adminSavedOfficialName) ? adminSavedOfficialName : '') ||
+        (isCustomOfficialName(registration.approvedBy) ? registration.approvedBy?.trim() : '') ||
+        (isCustomOfficialName(registration.approverName) ? registration.approverName?.trim() : '') ||
+        adminSavedOfficialName ||
+        registration.approvedBy ||
+        registration.approverName ||
+        DEFAULT_OFFICIAL_NAME
+      );
 
   const isCustomPoliceLogo =
     Boolean(branding.policeLogo) && !branding.policeLogo.startsWith('data:image/svg+xml');

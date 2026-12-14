@@ -2,8 +2,6 @@ import { initializeApp, getApps, getApp } from "firebase/app";
 import { 
   initializeFirestore, 
   getFirestore, 
-  persistentLocalCache, 
-  persistentMultipleTabManager,
   memoryLocalCache,
   doc,
   getDocFromServer,
@@ -21,31 +19,36 @@ export const firebaseConfig = {
   measurementId: "G-RH806FH2HF"
 };
 
+// Proactively clear any previously corrupted Firestore SDK IndexedDB backing stores
+// (App persistence uses FirearmsRegistryDB + /api/* server relay cleanly)
+if (typeof window !== 'undefined' && window.indexedDB && typeof window.indexedDB.databases === 'function') {
+  window.indexedDB.databases()
+    .then((dbs) => {
+      dbs.forEach((dbInfo) => {
+        if (dbInfo.name && dbInfo.name.startsWith('firestore/')) {
+          try {
+            window.indexedDB.deleteDatabase(dbInfo.name);
+          } catch {}
+        }
+      });
+    })
+    .catch(() => {});
+}
+
 // Initialize Firebase App safely
 export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
-// Initialize Firestore with Long Polling (prevents WebChannel [code=unavailable] failures
-// inside iframes, proxies, or restricted networks) and IndexedDB persistent local cache.
+// Initialize Firestore with Long Polling + memoryLocalCache to prevent IndexedDB backing store
+// key corruption / INTERNAL ASSERTION FAILED (ID: b815) inside iframes & multi-tab browsers.
 let firestoreInstance: Firestore;
 try {
   firestoreInstance = initializeFirestore(app, {
     experimentalForceLongPolling: true,
     ignoreUndefinedProperties: true,
-    localCache: persistentLocalCache({
-      tabManager: persistentMultipleTabManager()
-    })
+    localCache: memoryLocalCache(),
   });
 } catch {
-  try {
-    // Fallback if IndexedDB or multi-tab BroadcastChannel is restricted (e.g. sandboxed iframe / private mode)
-    firestoreInstance = initializeFirestore(app, {
-      experimentalForceLongPolling: true,
-      ignoreUndefinedProperties: true,
-      localCache: memoryLocalCache()
-    });
-  } catch {
-    firestoreInstance = getFirestore(app);
-  }
+  firestoreInstance = getFirestore(app);
 }
 
 export const db: Firestore = firestoreInstance;

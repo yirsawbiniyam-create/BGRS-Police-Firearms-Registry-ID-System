@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSystem } from '../context/SystemContext.tsx';
 import { FirearmRegistration } from '../types/index.ts';
 import {
@@ -17,9 +17,13 @@ interface PrintQueueViewProps {
 }
 
 export const PrintQueueView: React.FC<PrintQueueViewProps> = ({ onSelectRecord }) => {
-  const { records, user } = useSystem();
+  const { records, user, refreshFromFirestore } = useSystem();
   const [activeTab, setActiveTab] = useState<'pending' | 'printed'>('pending');
   const [searchTerm, setSearchTerm] = useState('');
+
+  useEffect(() => {
+    refreshFromFirestore();
+  }, []);
 
   const now = new Date();
 
