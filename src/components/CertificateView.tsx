@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import QRCode from 'qrcode';
 import { FirearmRegistration, SystemBranding } from '../types/index.ts';
+import { useSystem } from '../context/SystemContext.tsx';
 import { FirearmLifecycleModal } from './FirearmLifecycleModal.tsx';
+import { encodeCode128B } from '../utils/barcode.ts';
 import { Printer, Lock, ArrowLeft, User, ArrowRightLeft, Archive } from 'lucide-react';
 
 interface CertificateViewProps {
@@ -21,11 +23,17 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
   readOnlyPrintMode = false,
   onPrinted,
 }) => {
+  const { credentials } = useSystem();
   const [certQrUrl, setCertQrUrl] = useState<string>('');
   const [showLifecycleModal, setShowLifecycleModal] = useState<boolean>(false);
   const isApproved = registration.status === 'የጸደቀ';
   const isExpired = new Date(registration.expiryDate) < new Date();
   const isSurrendered = registration.status === 'ገቢ የተደረገ' || registration.isSurrendered;
+  const isDepotPolice = registration.sourceType === 'DEPOT_POLICE';
+  const adminSavedOfficialName = credentials?.official?.fullName?.trim();
+  const displayApproverName = isDepotPolice
+    ? (registration.approverName || registration.approvedBy || adminSavedOfficialName || 'የግምጃ ቤት ሃላፊ')
+    : (adminSavedOfficialName || registration.approverName || registration.approvedBy || 'ኮማንደር መንግስቱ በቀለ');
 
   const isCustomPoliceLogo =
     Boolean(branding.policeLogo) && !branding.policeLogo.startsWith('data:image/svg+xml');
@@ -514,7 +522,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
               {/* 3. Approver Signature & Institutional Circular Stamp (ክብ ማህተም) */}
               <div className="relative flex flex-col items-center">
                 {/* Official Circular Stamp using Police Logo as Institutional Seal */}
-                <div className="absolute -top-11 -right-2 h-28 w-28 pointer-events-none z-20 rotate-[-8deg] opacity-95">
+                <div className="absolute -top-11 -right-2 h-28 w-28 pointer-events-none z-10 rotate-[-8deg] opacity-85">
                   <div className="relative h-full w-full rounded-full border-[3px] border-dashed border-blue-900 bg-blue-900/5 p-1 flex items-center justify-center shadow-sm">
                     <div className="h-full w-full rounded-full border-2 border-blue-800 p-0.5 flex flex-col items-center justify-center text-center">
                       <span className="text-[7px] font-black tracking-tight text-blue-950 leading-none">
@@ -537,7 +545,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
                   </div>
                 </div>
 
-                <div className="h-11 w-full flex items-center justify-center">
+                <div className="relative z-20 h-11 w-full flex items-center justify-center">
                   {isApproved ? (
                     <img 
                       src={registration.approverSignature || branding.defaultApproverSignature} 
@@ -550,9 +558,9 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
                     </span>
                   )}
                 </div>
-                <div className="w-full border-t border-slate-400 pt-1">
+                <div className="relative z-20 w-full border-t border-slate-400 pt-1">
                   <p className="font-bold text-slate-950 text-[10.5px]">
-                    {registration.approverName || 'ኮማንደር መንግስቱ በቀለ'}
+                    {displayApproverName}
                   </p>
                   <p className="text-[9px] text-slate-600 font-semibold">የስራ ሂደት ሃላፊ ማረጋገጫ</p>
                   <p className="text-[8px] text-emerald-800 font-black">

@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import QRCode from 'qrcode';
 import { FirearmRegistration, SystemBranding } from '../types/index.ts';
+import { useSystem } from '../context/SystemContext.tsx';
 import { FirearmLifecycleModal } from './FirearmLifecycleModal.tsx';
 import { encodeCode128B } from '../utils/barcode.ts';
 import { Printer, ShieldCheck, AlertTriangle, Lock, Download, User, Scissors, Check, SlidersHorizontal, CreditCard, ArrowRightLeft, Archive, Phone } from 'lucide-react';
@@ -28,6 +29,7 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
   readOnlyPrintMode = false,
   onPrinted,
 }) => {
+  const { credentials } = useSystem();
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
   const [printLayout, setPrintLayout] = useState<PrintLayoutMode>('foldable');
   const [showCropMarks, setShowCropMarks] = useState<boolean>(true);
@@ -48,6 +50,11 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
   const isSuspended = registration.status === 'የታገደ';
   const isSurrendered = registration.status === 'ገቢ የተደረገ' || registration.isSurrendered;
   const serialBarcode = encodeCode128B(registration.serialNumber || 'SN-0000');
+  const isDepotPolice = registration.sourceType === 'DEPOT_POLICE';
+  const adminSavedOfficialName = credentials?.official?.fullName?.trim();
+  const displayApproverName = isDepotPolice
+    ? (registration.approverName || registration.approvedBy || adminSavedOfficialName || 'የግምጃ ቤት ሃላፊ')
+    : (adminSavedOfficialName || registration.approverName || registration.approvedBy || 'ኮማንደር መንግስቱ በቀለ');
 
   // Verification URL that will be encoded inside the QR Code
   const verificationUrl = `${window.location.origin}${window.location.pathname}?verify=${encodeURIComponent(
@@ -318,14 +325,14 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
 
         {/* 3. Bottom Signature Strip: Frosted Off-White Band so Dark-Ink Signatures & Expiry Date Stay 100% Crisp */}
         <div
-          className="flex items-end justify-between border-t-2 border-amber-500/80 px-3.5 pt-1 pb-2 text-[8px]"
+          className="flex items-end justify-between border-t-2 border-amber-500/80 px-3 pt-0.5 pb-1.5 text-[8px]"
           style={{
             background: 'linear-gradient(90deg, #dce6f2 0%, #eaf0f7 55%, #f4f6f9 100%)',
           }}
         >
           {/* Owner Signature */}
           <div className="flex flex-col items-center">
-            <div className="h-5 w-20 flex items-center justify-center">
+            <div className="h-4 w-20 flex items-center justify-center">
               {registration.ownerSignature ? (
                 <img 
                   src={registration.ownerSignature} 
@@ -333,27 +340,27 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
                   className="max-h-full max-w-full object-contain mix-blend-multiply contrast-125" 
                 />
               ) : (
-                <span className="text-[7.5px] italic text-slate-700 font-mono font-bold">ተፈርሟል</span>
+                <span className="text-[7px] italic text-slate-700 font-mono font-bold">ተፈርሟል</span>
               )}
             </div>
-            <span className="font-extrabold text-slate-900 text-[7.5px]">
+            <span className="font-extrabold text-slate-900 text-[7px] leading-tight">
               የባለመሳሪያው ፊርማ
             </span>
           </div>
 
           {/* Validity Expiry Indicator */}
           <div className="flex flex-col items-center text-center">
-            <span className={`text-[7.5px] font-black ${isExpired ? 'text-red-700' : 'text-blue-950'}`}>
+            <span className={`text-[7.2px] font-black leading-tight ${isExpired ? 'text-red-700' : 'text-blue-950'}`}>
               የሚያበቃበት፡ {registration.expiryDate}
             </span>
-            <span className="text-[6.5px] font-mono font-black text-amber-900 tracking-widest">
+            <span className="text-[6.2px] font-mono font-black text-amber-900 tracking-widest leading-tight">
               BENISHANGUL GUMUZ POLICE
             </span>
           </div>
 
-          {/* Approver Signature */}
-          <div className="flex flex-col items-center">
-            <div className="h-5 w-20 flex items-center justify-center">
+          {/* Approver Signature & Official Name */}
+          <div className="flex flex-col items-center max-w-[132px]">
+            <div className="h-4 w-20 flex items-center justify-center">
               {isApproved ? (
                 <img 
                   src={registration.approverSignature || branding.defaultApproverSignature} 
@@ -361,11 +368,14 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
                   className="max-h-full max-w-full object-contain mix-blend-multiply contrast-125" 
                 />
               ) : (
-                <span className="text-[7px] text-amber-900 italic font-bold">ይጸድቃል</span>
+                <span className="text-[6.8px] text-amber-900 italic font-bold">ይጸድቃል</span>
               )}
             </div>
-            <span className="font-extrabold text-slate-900 text-[7.5px]">
-              የሃላፊው ፊርማ
+            <span className="font-black text-[#092147] text-[7px] leading-tight truncate max-w-[130px] text-center">
+              {displayApproverName}
+            </span>
+            <span className="font-extrabold text-slate-700 text-[6.5px] leading-tight">
+              የሃላፊው ስምና ፊርማ
             </span>
           </div>
         </div>

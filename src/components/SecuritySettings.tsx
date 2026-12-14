@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSystem } from '../context/SystemContext.tsx';
 import { 
   Shield, 
@@ -52,6 +52,16 @@ export const SecuritySettings: React.FC = () => {
   const [showOfficialPass, setShowOfficialPass] = useState(false);
   const [officialLoading, setOfficialLoading] = useState(false);
   const [officialMessage, setOfficialMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  useEffect(() => {
+    setAdminUsername(credentials.admin.username);
+  }, [credentials.admin.username]);
+
+  useEffect(() => {
+    setOfficialUsername(credentials.official.username);
+    setOfficialFullName(credentials.official.fullName);
+    setOfficialTitle(credentials.official.title);
+  }, [credentials.official.username, credentials.official.fullName, credentials.official.title]);
 
   // Reset Modal
   const [isResetting, setIsResetting] = useState(false);

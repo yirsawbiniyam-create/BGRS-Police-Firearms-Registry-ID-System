@@ -19,35 +19,39 @@ interface ApprovalQueueProps {
 }
 
 export const ApprovalQueue: React.FC<ApprovalQueueProps> = ({ onViewRecord }) => {
-  const { records, approveRegistration, rejectRegistration, user } = useSystem();
-  const [selectedRecord, setSelectedRecord] = useState<FirearmRegistration | null>(null);
+  const { records, approveRegistration, rejectRegistration, user, credentials } = useSystem();
+  const [rejectingRecordId, setRejectingRecordId] = useState<string | null>(null);
   const [approvalNotes, setApprovalNotes] = useState('');
   const [rejectionReason, setRejectionReason] = useState('');
   const [actionSuccessMsg, setActionSuccessMsg] = useState<string | null>(null);
+  const [actionErrorMsg, setActionErrorMsg] = useState<string | null>(null);
 
+  const officialDisplayName = credentials.official.fullName?.trim() || 'ኮማንደር መንግስቱ በቀለ';
   const pendingRecords = records.filter((r) => r.status === 'በሂደት ላይ');
   const isOfficialUser = user?.role === 'OFFICIAL';
 
   const handleApprove = (id: string, name: string, hasDepotLink?: boolean) => {
-    approveRegistration(id, user?.fullName, approvalNotes || 'በይፋ ተረጋግጦ ጸድቋል');
+    setActionErrorMsg(null);
+    approveRegistration(id, officialDisplayName || user?.fullName, approvalNotes || 'በይፋ ተረጋግጦ ጸድቋል');
     setActionSuccessMsg(
       hasDepotLink
-        ? `የ${name} የጦር መሳሪያ ምዝገባ በይፋ ጸድቋል! ፕሪንት ማድረግ ተፈቅዷል፣ ለግምጃ ቤቱም በቀጥታ ተሳውቋል፡፡`
-        : `የ${name} የጦር መሳሪያ ምዝገባ በይፋ ጸድቋል! ፕሪንት ማድረግ ተፈቅዷል፡፡`
+        ? `የ${name} የጦር መሳሪያ ምዝገባ በ${officialDisplayName} በይፋ ጸድቋል! ፕሪንት ማድረግ ተፈቅዷል፣ ለግምጃ ቤቱም በቀጥታ ተሳውቋል፡፡`
+        : `የ${name} የጦር መሳሪያ ምዝገባ በ${officialDisplayName} በይፋ ጸድቋል! ፕሪንት ማድረግ ተፈቅዷል፡፡`
     );
-    setSelectedRecord(null);
+    setRejectingRecordId(null);
     setApprovalNotes('');
     setTimeout(() => setActionSuccessMsg(null), 4000);
   };
 
   const handleReject = (id: string, name: string) => {
     if (!rejectionReason.trim()) {
-      alert('እባክዎ የተከለከለበትን ምክንያት ይግለጹ!');
+      setActionErrorMsg('እባክዎ የተከለከለበትን / ማስተካከያ የሚያስፈልገውን ምክንያት ይግለጹ!');
       return;
     }
-    rejectRegistration(id, rejectionReason);
+    setActionErrorMsg(null);
+    rejectRegistration(id, rejectionReason.trim());
     setActionSuccessMsg(`የ${name} የጦር መሳሪያ ምዝገባ ውድቅ ተደርጓል፡፡`);
-    setSelectedRecord(null);
+    setRejectingRecordId(null);
     setRejectionReason('');
     setTimeout(() => setActionSuccessMsg(null), 4000);
   };
@@ -87,13 +91,29 @@ export const ApprovalQueue: React.FC<ApprovalQueueProps> = ({ onViewRecord }) =>
         </div>
       )}
 
+      {actionErrorMsg && (
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-rose-300 bg-rose-50 p-4 text-xs font-bold text-rose-900 shadow-2xs">
+          <div className="flex items-center gap-2">
+            <XCircle className="h-5 w-5 text-rose-700 shrink-0" />
+            <span>{actionErrorMsg}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActionErrorMsg(null)}
+            className="text-rose-700 hover:text-rose-950 font-black px-1.5 cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       {/* Role permission alert */}
       {!isOfficialUser && (
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950 flex items-center justify-between shadow-2xs">
           <div className="flex items-center gap-2.5">
             <AlertCircle className="h-5 w-5 text-amber-700 shrink-0" />
             <div>
-              <b>የመዝጋቢ አድሚን እይታ፡</b> ማጽደቅ የሚችሉት የስራ ሂደት ሃላፊው (ኮማንደር መንግስቱ በቀለ) ናቸው፡፡ አድሚኑ መዝግቦ ያቀርባል፤ ሃላፊው አጽድቆ ፕሪንት ይፈቅዳል፡፡
+              <b>የመዝጋቢ አድሚን እይታ፡</b> ማጽደቅ የሚችሉት የስራ ሂደት ሃላፊው (<b>{officialDisplayName}</b>) ናቸው፡፡ አድሚኑ መዝግቦ ያቀርባል፤ ሃላፊው አጽድቆ ፕሪንት ይፈቅዳል፡፡
             </div>
           </div>
         </div>
@@ -203,15 +223,18 @@ export const ApprovalQueue: React.FC<ApprovalQueueProps> = ({ onViewRecord }) =>
                   {isOfficialUser ? (
                     <div className="flex items-center gap-2">
                       <button
+                        type="button"
                         onClick={() => {
-                          const reason = prompt('የተከለከለበትን ወይም ማስተካከያ የሚያስፈልገውን ምክንያት ያስገቡ፡');
-                          if (reason) handleReject(r.id, r.fullName);
+                          setActionErrorMsg(null);
+                          setRejectionReason('');
+                          setRejectingRecordId(rejectingRecordId === r.id ? null : r.id);
                         }}
                         className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800 hover:bg-rose-100 cursor-pointer whitespace-nowrap"
                       >
                         መልስ / ከልክል
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleApprove(r.id, r.fullName, Boolean(r.depotDispatchId))}
                         className="flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-black text-white shadow-xs hover:bg-emerald-600 active:scale-[0.98] cursor-pointer whitespace-nowrap"
                       >
@@ -222,10 +245,44 @@ export const ApprovalQueue: React.FC<ApprovalQueueProps> = ({ onViewRecord }) =>
                   ) : (
                     <div className="flex items-center gap-2 rounded-xl bg-amber-50 px-3.5 py-1.5 border border-amber-200 text-amber-900 text-xs font-semibold">
                       <Lock className="h-3.5 w-3.5 text-amber-700 shrink-0" />
-                      <span>የሃላፊውን ማረጋገጫ በመጠባበቅ ላይ • አድሚኑ ማጽደቅ አይችልም</span>
+                      <span>የሃላፊውን ({officialDisplayName}) ማረጋገጫ በመጠባበቅ ላይ</span>
                     </div>
                   )}
                 </div>
+
+                {isOfficialUser && rejectingRecordId === r.id && (
+                  <div className="mt-2 rounded-xl border border-rose-200 bg-rose-50/80 p-3 space-y-2">
+                    <label className="block text-[11px] font-bold text-rose-900">
+                      የተከለከለበት ወይም ማስተካከያ የሚያስፈልገው ምክንያት *
+                    </label>
+                    <input
+                      type="text"
+                      value={rejectionReason}
+                      onChange={(e) => setRejectionReason(e.target.value)}
+                      placeholder="ምክንያቱን እዚህ ይጻፉ..."
+                      className="w-full rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-rose-600 focus:outline-none"
+                    />
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRejectingRecordId(null);
+                          setRejectionReason('');
+                        }}
+                        className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                      >
+                        ሰርዝ
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleReject(r.id, r.fullName)}
+                        className="rounded-lg bg-rose-700 px-3 py-1 text-[11px] font-bold text-white hover:bg-rose-600 cursor-pointer"
+                      >
+                        ውድቅ አድርግ / መልስ
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           ))}

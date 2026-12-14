@@ -35,6 +35,7 @@ const MainApp: React.FC = () => {
   const [settingsInitialTab, setSettingsInitialTab] = useState<'branding' | 'security'>('branding');
   const [activeRecord, setActiveRecord] = useState<FirearmRegistration | null>(null);
   const [activeDepotDispatch, setActiveDepotDispatch] = useState<DepotDispatch | null>(null);
+  const [registrationConfirmation, setRegistrationConfirmation] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -123,6 +124,15 @@ const MainApp: React.FC = () => {
   ) => {
     setActiveDepotDispatch(null);
     setActiveRecord(savedRecord);
+    if (savedRecord.status === 'በሂደት ላይ') {
+      setRegistrationConfirmation(
+        `የ${savedRecord.fullName} ምዝገባ (${savedRecord.idCardNumber}) በተሳካ ሁኔታ ተመዝግቦ ወደ ስራ ሂደት ሃላፊው (${savedRecord.approverName || 'ሃላፊ'}) ማጽደቂያ ተልኳል!`
+      );
+    } else {
+      setRegistrationConfirmation(
+        `የ${savedRecord.fullName} መዝገብ (${savedRecord.idCardNumber}) በተሳካ ሁኔታ ተዘምኗል!`
+      );
+    }
     setCurrentView(targetView === 'idCard' ? 'viewIdCard' : 'viewCertificate');
   };
 
@@ -142,6 +152,7 @@ const MainApp: React.FC = () => {
             if (view === 'settings') {
               setSettingsInitialTab('branding');
             }
+            setRegistrationConfirmation(null);
             setCurrentView(view);
             setActiveRecord(null);
             setActiveDepotDispatch(null);
@@ -151,6 +162,48 @@ const MainApp: React.FC = () => {
 
       {/* Main Container */}
       <main className="flex-1 px-4 py-6 md:px-8 max-w-7xl mx-auto w-full">
+        {registrationConfirmation && (effectiveView === 'viewIdCard' || effectiveView === 'viewCertificate') && (
+          <div className="no-print mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-4 text-xs font-bold text-emerald-950 shadow-sm">
+            <div className="flex items-center gap-2.5">
+              <CheckCircle className="h-5 w-5 text-emerald-700 shrink-0" />
+              <span>{registrationConfirmation}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              {!isPrinter && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRegistrationConfirmation(null);
+                      setCurrentView('approvals');
+                    }}
+                    className="rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100 cursor-pointer"
+                  >
+                    የማጽደቂያ ሁኔታ እይ
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRegistrationConfirmation(null);
+                      setActiveRecord(null);
+                      setCurrentView('newRegistration');
+                    }}
+                    className="rounded-lg bg-blue-900 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-blue-800 cursor-pointer"
+                  >
+                    + ሌላ አዲስ መዝግብ
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={() => setRegistrationConfirmation(null)}
+                className="px-1.5 text-emerald-800 hover:text-emerald-950 cursor-pointer font-black"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        )}
         {/* VIEW: PRINT-ONLY OPERATOR QUEUE */}
         {effectiveView === 'printQueue' && (
           <PrintQueueView onSelectRecord={handleSelectRecord} />

@@ -143,11 +143,11 @@ export const DepotBridgeView: React.FC<DepotBridgeViewProps> = ({
   const handleSubmitIncomingEntry = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!entryName.trim() || !entrySerial.trim()) {
-      alert('እባክዎ ሙሉ ስም እና የመሳሪያውን ንምራ ቁጥር (Serial Number) ያስገቡ!');
+      setFeedbackBanner('እባክዎ ሙሉ ስም እና የመሳሪያውን ንምራ ቁጥር (Serial Number) ያስገቡ!');
       return;
     }
     if (entryFirearmType === 'ሌላ አይነት' && !entryCustomFirearmType.trim()) {
-      alert('እባክዎ "ሌላ አይነት" ስለመረጡ የመሳሪያውን አይነት ይጻፉ!');
+      setFeedbackBanner('እባክዎ "ሌላ አይነት" ስለመረጡ የመሳሪያውን አይነት ይጻፉ!');
       return;
     }
 

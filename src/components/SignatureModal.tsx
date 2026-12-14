@@ -102,7 +102,32 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (event) => {
-      setUploadedSrc(event.target?.result as string);
+      const rawDataUrl = event.target?.result as string;
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 560;
+        const maxH = 240;
+        let { width, height } = img;
+        if (width > maxW || height > maxH) {
+          const ratio = Math.min(maxW / width, maxH / height);
+          width = Math.max(1, Math.round(width * ratio));
+          height = Math.max(1, Math.round(height * ratio));
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          setUploadedSrc(rawDataUrl);
+          return;
+        }
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        setUploadedSrc(canvas.toDataURL('image/jpeg', 0.86));
+      };
+      img.onerror = () => setUploadedSrc(rawDataUrl);
+      img.src = rawDataUrl;
     };
     reader.readAsDataURL(file);
   };

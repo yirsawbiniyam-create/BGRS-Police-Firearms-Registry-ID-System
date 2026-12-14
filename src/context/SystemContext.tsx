@@ -66,7 +66,7 @@ interface SystemContextType {
   refreshFromFirestore: () => Promise<void>;
   updateBranding: (branding: Partial<SystemBranding>) => Promise<boolean>;
   resetBrandingToDefaults: () => Promise<boolean>;
-  addRegistration: (formData: Omit<FirearmRegistration, 'id' | 'idCardNumber' | 'certNumber' | 'createdAt' | 'updatedAt' | 'status'>) => FirearmRegistration;
+  addRegistration: (formData: Omit<FirearmRegistration, 'id' | 'idCardNumber' | 'certNumber' | 'createdAt' | 'updatedAt' | 'status'>) => Promise<FirearmRegistration>;
   updateRegistration: (id: string, updates: Partial<FirearmRegistration>) => void;
   deleteRegistration: (id: string) => void;
   approveRegistration: (id: string, approverName?: string, notes?: string) => void;
@@ -98,6 +98,7 @@ interface SystemContextType {
 
 const STORAGE_KEYS = {
   RECORDS: 'bgrs_firearms_records_v1',
+  PENDING_SYNC_RECORDS: 'bgrs_pending_sync_records_v1',
   BRANDING: 'bgrs_firearms_branding_v1',
   SESSION: 'bgrs_firearms_session_v1',
   CREDENTIALS: 'bgrs_firearms_credentials_v1',
@@ -401,6 +402,64 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const autoProcessedPoliceIdsRef = useRef<Set<string>>(new Set());
 
+  // Track locally created/edited records waiting for Firestore server confirmation
+  // so onSnapshot never overwrites or drops new registrations while offline or syncing
+  const pendingSyncRecordsRef = useRef<Record<string, FirearmRegistration>>((() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.PENDING_SYNC_RECORDS);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch {}
+    return {};
+  })());
+
+  const savePendingSyncMap = (map: Record<string, FirearmRegistration>) => {
+    pendingSyncRecordsRef.current = map;
+    try {
+      localStorage.setItem(STORAGE_KEYS.PENDING_SYNC_RECORDS, JSON.stringify(map));
+    } catch {}
+  };
+
+  const markRecordPendingSync = (record: FirearmRegistration) => {
+    savePendingSyncMap({
+      ...pendingSyncRecordsRef.current,
+      [record.id]: record,
+    });
+  };
+
+  const clearRecordPendingSync = (id: string) => {
+    if (!pendingSyncRecordsRef.current[id]) return;
+    const next = { ...pendingSyncRecordsRef.current };
+    delete next[id];
+    savePendingSyncMap(next);
+  };
+
+  const writeDocNonBlocking = async (
+    docRef: ReturnType<typeof doc>,
+    data: any,
+    options?: { merge?: boolean },
+    timeoutMs = 2000
+  ): Promise<boolean> => {
+    try {
+      const writePromise = options
+        ? setDoc(docRef, sanitizeForFirestore(data), options)
+        : setDoc(docRef, sanitizeForFirestore(data));
+      const outcome = await Promise.race([
+        writePromise.then(() => true).catch((err) => {
+          console.warn('Firestore background write notice:', err);
+          return false;
+        }),
+        new Promise<'timeout'>((resolve) => setTimeout(() => resolve('timeout'), timeoutMs)),
+      ]);
+      return outcome === true;
+    } catch (e) {
+      console.warn('Firestore write dispatch notice:', e);
+      return false;
+    }
+  };
+
   // Firestore Connection & Sync Status
   const [firestoreStatus, setFirestoreStatus] = useState<'synced' | 'syncing' | 'offline'>('syncing');
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -527,9 +586,26 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                   localStorage.setItem(STORAGE_KEYS.CREDENTIALS, JSON.stringify(normalizedCreds));
                 } catch {}
 
-                // Enforce immediate logout if an active PRINTER account was suspended or deleted by Admin
+                // Sync active session details or enforce immediate logout if PRINTER disabled
                 const activeSession = userRef.current;
-                if (activeSession?.role === 'PRINTER') {
+                if (activeSession?.role === 'OFFICIAL') {
+                  if (
+                    activeSession.fullName !== normalizedCreds.official.fullName ||
+                    activeSession.title !== normalizedCreds.official.title ||
+                    activeSession.username !== normalizedCreds.official.username
+                  ) {
+                    setUser((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            username: normalizedCreds.official.username,
+                            fullName: normalizedCreds.official.fullName,
+                            title: normalizedCreds.official.title,
+                          }
+                        : null
+                    );
+                  }
+                } else if (activeSession?.role === 'PRINTER') {
                   const matched = (normalizedCreds.printers || []).find(
                     (p) => p.username.toLowerCase() === activeSession.username.toLowerCase()
                   );
@@ -612,23 +688,50 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         recordsCol,
         async (snapshot) => {
           if (!snapshot.empty) {
-            const remoteRecords: FirearmRegistration[] = [];
+            const remoteMap = new Map<string, FirearmRegistration>();
             snapshot.forEach((docSnap) => {
               const rawRec = docSnap.data() as FirearmRegistration;
               const normRec = normalizeRecordIdPrefix(rawRec);
               if (normRec.idCardNumber !== rawRec.idCardNumber) {
                 setDoc(doc(db, 'firearms_records', normRec.id), { idCardNumber: normRec.idCardNumber }, { merge: true }).catch(() => {});
               }
-              remoteRecords.push(normRec);
+              remoteMap.set(normRec.id, normRec);
             });
+
+            // Preserve any pending local writes that haven't settled on the server yet
+            const pendingMap = { ...pendingSyncRecordsRef.current };
+            let pendingChanged = false;
+            Object.entries(pendingMap).forEach(([pendingId, pendingRec]) => {
+              const remoteRec = remoteMap.get(pendingId);
+              const pendingUpdated = new Date(pendingRec.updatedAt || pendingRec.createdAt || 0).getTime();
+              const remoteUpdated = remoteRec ? new Date(remoteRec.updatedAt || remoteRec.createdAt || 0).getTime() : 0;
+
+              if (!remoteRec || remoteUpdated < pendingUpdated) {
+                remoteMap.set(pendingId, normalizeRecordIdPrefix(pendingRec));
+                // Retry syncing this pending record to Firestore if we're receiving live data
+                if (!snapshot.metadata.fromCache) {
+                  setDoc(doc(db, 'firearms_records', pendingId), sanitizeForFirestore(pendingRec), { merge: true })
+                    .then(() => clearRecordPendingSync(pendingId))
+                    .catch(() => {});
+                }
+              } else if (!snapshot.metadata.fromCache && remoteUpdated >= pendingUpdated) {
+                delete pendingMap[pendingId];
+                pendingChanged = true;
+              }
+            });
+            if (pendingChanged) {
+              savePendingSyncMap(pendingMap);
+            }
+
+            const mergedRecords = Array.from(remoteMap.values());
             // Sort by createdAt descending
-            remoteRecords.sort(
+            mergedRecords.sort(
               (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
             );
-            setRecords(remoteRecords);
-            idbSet('firearms_records', remoteRecords);
+            setRecords(mergedRecords);
+            idbSet('firearms_records', mergedRecords);
             try {
-              localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(remoteRecords));
+              localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(mergedRecords));
             } catch {}
             setFirestoreStatus('synced');
           } else if (!snapshot.metadata.fromCache) {
@@ -1066,9 +1169,36 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       localStorage.setItem(STORAGE_KEYS.CREDENTIALS, JSON.stringify(updatedCreds));
     } catch {}
 
+    // Keep pending non-depot-police records aligned with the Admin-saved Official's name
+    if (updatedOfficial.fullName) {
+      const nowIso = new Date().toISOString();
+      const pendingUpdates: FirearmRegistration[] = [];
+      setRecords((prev) => {
+        const next = prev.map((rec) => {
+          if (rec.status === 'በሂደት ላይ' && rec.sourceType !== 'DEPOT_POLICE') {
+            const updatedRec = { ...rec, approverName: updatedOfficial.fullName, updatedAt: nowIso };
+            pendingUpdates.push(updatedRec);
+            return updatedRec;
+          }
+          return rec;
+        });
+        idbSet('firearms_records', next);
+        try {
+          localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+      pendingUpdates.forEach((rec) => {
+        markRecordPendingSync(rec);
+        setDoc(doc(db, 'firearms_records', rec.id), { approverName: updatedOfficial.fullName, updatedAt: nowIso }, { merge: true })
+          .then(() => clearRecordPendingSync(rec.id))
+          .catch(() => {});
+      });
+    }
+
     // Save to Firestore system_config/auth_credentials
     try {
-      await setDoc(doc(db, 'system_config', 'auth_credentials'), sanitizeForFirestore(updatedCreds), { merge: true });
+      await writeDocNonBlocking(doc(db, 'system_config', 'auth_credentials'), updatedCreds, { merge: true }, 2500);
       setFirestoreStatus('synced');
     } catch (e) {
       console.warn('Official credentials cloud sync notice:', e);
@@ -1403,22 +1533,31 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   };
 
-  const addRegistration = (
+  const addRegistration = async (
     formData: Omit<FirearmRegistration, 'id' | 'idCardNumber' | 'certNumber' | 'createdAt' | 'updatedAt' | 'status'>
-  ): FirearmRegistration => {
+  ): Promise<FirearmRegistration> => {
     const nextIdCard = getNextIdCardNumber();
     const nextCert = getNextCertNumber();
     const now = new Date().toISOString();
 
+    const resolvedApproverName =
+      formData.approverName?.trim() ||
+      credentials.official.fullName ||
+      'ኮማንደር መንግስቱ በቀለ';
+
     const newRecord: FirearmRegistration = {
       ...formData,
-      id: `rec-${Date.now()}`,
+      approverName: resolvedApproverName,
+      id: `rec-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       idCardNumber: nextIdCard,
       certNumber: nextCert,
       status: 'በሂደት ላይ', // Requires official approval to unlock print & legal QR verification!
       createdAt: now,
       updatedAt: now,
     };
+
+    // Mark as pending sync BEFORE mutating state so onSnapshot cannot drop it
+    markRecordPendingSync(newRecord);
 
     setRecords((prev) => {
       const updated = [newRecord, ...prev];
@@ -1429,11 +1568,23 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return updated;
     });
 
-    // Persist to Firestore with instant local state maintained
+    // Persist to Firestore without hanging if offline/slow; clears pending flag upon ack
     try {
-      setDoc(doc(db, 'firearms_records', newRecord.id), sanitizeForFirestore(newRecord)).catch((e) => {
-        console.warn('Firestore write notice (local state maintained):', e);
-      });
+      const writePromise = setDoc(doc(db, 'firearms_records', newRecord.id), sanitizeForFirestore(newRecord))
+        .then(() => {
+          clearRecordPendingSync(newRecord.id);
+          setFirestoreStatus('synced');
+          return true;
+        })
+        .catch((e) => {
+          console.warn('Firestore write notice (pending local sync preserved):', e);
+          return false;
+        });
+
+      await Promise.race([
+        writePromise,
+        new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 1800)),
+      ]);
     } catch (e) {
       console.warn('Firestore write notice:', e);
     }
@@ -1443,16 +1594,19 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const updateRegistration = (id: string, updates: Partial<FirearmRegistration>) => {
     const now = new Date().toISOString();
+    let updatedFullRecord: FirearmRegistration | null = null;
     setRecords(prev => {
-      const updated = prev.map(item =>
-        item.id === id
-          ? {
-              ...item,
-              ...updates,
-              updatedAt: now,
-            }
-          : item
-      );
+      const updated = prev.map(item => {
+        if (item.id === id) {
+          updatedFullRecord = {
+            ...item,
+            ...updates,
+            updatedAt: now,
+          };
+          return updatedFullRecord;
+        }
+        return item;
+      });
       idbSet('firearms_records', updated);
       try {
         localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(updated));
@@ -1460,17 +1614,24 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return updated;
     });
 
+    if (updatedFullRecord) {
+      markRecordPendingSync(updatedFullRecord);
+    }
+
     // Update in Firestore
     try {
-      setDoc(doc(db, 'firearms_records', id), sanitizeForFirestore({ ...updates, updatedAt: now }), { merge: true }).catch((e) => {
-        console.warn('Firestore update notice:', e);
-      });
+      setDoc(doc(db, 'firearms_records', id), sanitizeForFirestore({ ...updates, updatedAt: now }), { merge: true })
+        .then(() => clearRecordPendingSync(id))
+        .catch((e) => {
+          console.warn('Firestore update notice (pending local sync preserved):', e);
+        });
     } catch (e) {
       console.warn('Firestore update notice:', e);
     }
   };
 
   const deleteRegistration = (id: string) => {
+    clearRecordPendingSync(id);
     setRecords(prev => {
       const updated = prev.filter(item => item.id !== id);
       idbSet('firearms_records', updated);
@@ -1517,11 +1678,7 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return [notif, ...filtered];
     });
 
-    try {
-      await setDoc(doc(db, 'depot_notifications', notif.id), sanitizeForFirestore(notif), { merge: true });
-    } catch (e) {
-      console.warn('Depot notification Firestore write notice:', e);
-    }
+    await writeDocNonBlocking(doc(db, 'depot_notifications', notif.id), notif, { merge: true }, 1500);
 
     // Attempt backend webhook relay if Depot Webhook URL is configured
     try {
@@ -1765,7 +1922,7 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     formData: Omit<FirearmRegistration, 'id' | 'idCardNumber' | 'certNumber' | 'createdAt' | 'updatedAt' | 'status'>
   ): Promise<FirearmRegistration> => {
     const targetDispatch = depotDispatches.find((d) => d.id === dispatchId);
-    const savedRecord = addRegistration({
+    const savedRecord = await addRegistration({
       ...formData,
       sourceType: 'DEPOT_NON_POLICE',
       depotDispatchId: dispatchId,
@@ -1788,11 +1945,7 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setDepotDispatches((prev) =>
         prev.map((d) => (d.id === dispatchId ? updatedDispatch : d))
       );
-      try {
-        await setDoc(doc(db, 'depot_dispatches', dispatchId), sanitizeForFirestore(updatedDispatch), { merge: true });
-      } catch (e) {
-        console.warn('Depot dispatch form completion Firestore notice:', e);
-      }
+      await writeDocNonBlocking(doc(db, 'depot_dispatches', dispatchId), updatedDispatch, { merge: true }, 1500);
 
       await sendDepotNotification({
         id: `notif-form-${dispatchId}`,
@@ -1860,23 +2013,34 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const approveRegistration = (id: string, approverName?: string, notes?: string) => {
     const now = new Date().toISOString();
     const targetRecord = records.find(r => r.id === id);
+    const resolvedApproverName =
+      credentials.official.fullName?.trim() ||
+      approverName?.trim() ||
+      user?.fullName ||
+      'ኮማንደር መንግስቱ በቀለ';
+
     const updates = {
       status: 'የጸደቀ' as const,
       approvedAt: now,
-      approvedBy: approverName || user?.fullName || 'ኮማንደር መንግስቱ በቀለ',
+      approvedBy: resolvedApproverName,
+      approverName: targetRecord?.sourceType === 'DEPOT_POLICE'
+        ? (targetRecord.approverName || resolvedApproverName)
+        : resolvedApproverName,
       approverSignature: branding.defaultApproverSignature,
       notes: notes || '',
       updatedAt: now,
     };
 
+    let updatedRecordSnapshot: FirearmRegistration | null = null;
     setRecords(prev => {
       const updated = prev.map(item => {
         if (item.id === id) {
-          return {
+          updatedRecordSnapshot = {
             ...item,
             ...updates,
             notes: notes || item.notes,
           };
+          return updatedRecordSnapshot;
         }
         return item;
       });
@@ -1887,8 +2051,14 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return updated;
     });
 
+    if (updatedRecordSnapshot) {
+      markRecordPendingSync(updatedRecordSnapshot);
+    }
+
     try {
-      setDoc(doc(db, 'firearms_records', id), sanitizeForFirestore(updates), { merge: true }).catch(() => {});
+      setDoc(doc(db, 'firearms_records', id), sanitizeForFirestore(updates), { merge: true })
+        .then(() => clearRecordPendingSync(id))
+        .catch(() => {});
     } catch {}
 
     // If linked to a Depot dispatch (e.g., Non-Police civilian flow), notify Depot that Manager approved!

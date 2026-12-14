@@ -40,9 +40,22 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
     getNextIdCardNumber, 
     getNextCertNumber, 
     branding, 
+    credentials,
     user,
     records 
   } = useSystem();
+
+  const officialApproverName = credentials.official.fullName?.trim() || 'ኮማንደር መንግስቱ በቀለ';
+  const [formError, setFormError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const errorBannerRef = React.useRef<HTMLDivElement>(null);
+
+  const showValidationError = (message: string) => {
+    setFormError(message);
+    setTimeout(() => {
+      errorBannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 30);
+  };
 
   // Form Fields State
   const [fullName, setFullName] = useState(initialData?.fullName || depotDispatch?.fullName || '');
@@ -152,166 +165,162 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
 
   const handleSubmit = async (e: React.FormEvent, targetAction: 'idCard' | 'certificate') => {
     e.preventDefault();
+    if (isSubmitting) return;
+    setFormError(null);
 
     if (!fullName.trim()) {
-      alert('እባክዎ ሙሉ ስም ያስገቡ!');
+      showValidationError('እባክዎ የባለመሳሪያውን ሙሉ ስም (Full Name) ያስገቡ!');
       return;
     }
     if (firearmTypeOption === 'ሌላ አይነት' && !customFirearmType.trim()) {
-      alert('እባክዎ "ሌላ አይነት" ስለመረጡ የመሳሪያውን አይነት ስም ይጻፉ!');
+      showValidationError('እባክዎ "ሌላ አይነት" ስለመረጡ የመሳሪያውን አይነት ስም ይጻፉ!');
       return;
     }
     if (!serialNumber.trim()) {
-      alert('እባክዎ የመሳሪያውን ንምራ ቁጥር (Serial Number) ያስገቡ!');
+      showValidationError('እባክዎ የመሳሪያውን ንምራ ቁጥር (Serial Number) ያስገቡ!');
       return;
     }
     if (depotDispatch?.recipientCategory === 'NON_POLICE' && !hasAddedCustomPhoto) {
-      alert('ፖሊስ ያልሆኑ በግል መታወቂያ የተላኩ ስለሆኑ እባክዎ በቅድሚያ 3x4 ጉርድ ፎቶ ይጨምሩ!');
+      showValidationError('ፖሊስ ያልሆኑ በግል መታወቂያ የተላኩ ስለሆኑ እባክዎ በቅድሚያ 3x4 ጉርድ ፎቶ ይጨምሩ!');
       setIsPhotoModalOpen(true);
       return;
     }
 
     // Fraud prevention duplicate check: Cannot register an already actively licensed firearm
     if (isDuplicateBlocked && duplicateMatch) {
-      alert(`⚠️ ጥብቅ ማስጠንቀቂያ፡ ይህ የጦር መሳሪያ (ንምራ ቁጥር፡ ${duplicateMatch.serialNumber}) ቀደም ሲል በ${duplicateMatch.fullName} ስም ተመዝግቦ ያለ በመሆኑ ድጋሚ በሌላ ሰው ማውጣት በጥብቅ የተከለከለ ነው! መሳሪያው በፖሊስ ግምጃ ቤት ገቢ እስካልተደረገ ድረስ አዲስ ፈቃድ አይሰጥም፡፡`);
+      showValidationError(`⚠️ ጥብቅ ማስጠንቀቂያ፡ ይህ የጦር መሳሪያ (ንምራ ቁጥር፡ ${duplicateMatch.serialNumber}) ቀደም ሲል በ${duplicateMatch.fullName} ስም ተመዝግቦ ያለ በመሆኑ ድጋሚ በሌላ ሰው ማውጣት በጥብቅ የተከለከለ ነው! መሳሪያው በፖሊስ ግምጃ ቤት ገቢ እስካልተደረገ ድረስ አዲስ ፈቃድ አይሰጥም፡፡`);
       return;
     }
 
-    if (initialData) {
-      updateRegistration(initialData.id, {
-        fullName,
-        phoneNumber,
-        region,
-        zone,
-        woreda,
-        kebele,
-        houseNumber,
-        nationality,
-        age: Number(age) || 30,
-        occupation,
-        positionRole,
-        nationalIdNumber,
-        nationalIdIssueDate,
-        firearmType,
-        serialNumber,
-        weaponCode,
-        bulletCount: Number(bulletCount) || 0,
-        magazineCount: Number(magazineCount) || 1,
-        ownership,
-        mechanism,
-        countryOfOrigin,
-        manufactureYear,
-        registrationPlace,
-        registrationDate,
-        expiryDate,
-        photoUrl,
-        ownerSignature,
-        registrarName,
-      });
+    setIsSubmitting(true);
+    try {
+      if (initialData) {
+        const shouldResubmitForApproval = initialData.status === 'የተከለከለ';
+        const nextStatus = shouldResubmitForApproval ? ('በሂደት ላይ' as const) : initialData.status;
+        const nextApproverName =
+          initialData.sourceType === 'DEPOT_POLICE'
+            ? initialData.approverName
+            : nextStatus === 'በሂደት ላይ'
+            ? officialApproverName
+            : initialData.approverName || officialApproverName;
 
-      const updated = {
-        ...initialData,
-        fullName,
-        phoneNumber,
-        region,
-        zone,
-        woreda,
-        kebele,
-        houseNumber,
-        nationality,
-        age: Number(age) || 30,
-        occupation,
-        positionRole,
-        nationalIdNumber,
-        nationalIdIssueDate,
-        firearmType,
-        serialNumber,
-        weaponCode,
-        bulletCount: Number(bulletCount) || 0,
-        magazineCount: Number(magazineCount) || 1,
-        ownership,
-        mechanism,
-        countryOfOrigin,
-        manufactureYear,
-        registrationPlace,
-        registrationDate,
-        expiryDate,
-        photoUrl,
-        ownerSignature,
-        registrarName,
-        registrarSignature: registrarSignature || DEFAULT_REGISTRAR_SIGNATURE,
-      };
-      onSuccess(updated, targetAction);
-    } else if (depotDispatch) {
-      const saved = await completeNonPoliceDispatchRegistration(depotDispatch.id, {
-        fullName,
-        phoneNumber,
-        region,
-        zone,
-        woreda,
-        kebele,
-        houseNumber,
-        nationality,
-        age: Number(age) || 30,
-        occupation,
-        positionRole,
-        nationalIdNumber,
-        nationalIdIssueDate,
-        firearmType,
-        serialNumber,
-        weaponCode,
-        bulletCount: Number(bulletCount) || 0,
-        magazineCount: Number(magazineCount) || 1,
-        ownership,
-        mechanism,
-        countryOfOrigin,
-        manufactureYear,
-        registrationPlace,
-        registrationDate,
-        expiryDate,
-        photoUrl,
-        ownerSignature: ownerSignature || DEFAULT_REGISTRAR_SIGNATURE,
-        registrarName,
-        registrarSignature: registrarSignature || DEFAULT_REGISTRAR_SIGNATURE,
-        approverName: 'ኮማንደር መንግስቱ በቀለ',
-        approverSignature: branding.defaultApproverSignature,
-      });
-      onSuccess(saved, targetAction);
-    } else {
-      const saved = addRegistration({
-        fullName,
-        phoneNumber,
-        region,
-        zone,
-        woreda,
-        kebele,
-        houseNumber,
-        nationality,
-        age: Number(age) || 30,
-        occupation,
-        positionRole,
-        nationalIdNumber,
-        nationalIdIssueDate,
-        firearmType,
-        serialNumber,
-        weaponCode,
-        bulletCount: Number(bulletCount) || 0,
-        magazineCount: Number(magazineCount) || 1,
-        ownership,
-        mechanism,
-        countryOfOrigin,
-        manufactureYear,
-        registrationPlace,
-        registrationDate,
-        expiryDate,
-        photoUrl,
-        ownerSignature: ownerSignature || DEFAULT_REGISTRAR_SIGNATURE,
-        registrarName,
-        registrarSignature: registrarSignature || DEFAULT_REGISTRAR_SIGNATURE,
-        approverName: 'ኮማንደር መንግስቱ በቀለ',
-        approverSignature: branding.defaultApproverSignature,
-      });
-      onSuccess(saved, targetAction);
+        const updatePayload: Partial<FirearmRegistration> = {
+          fullName: fullName.trim(),
+          phoneNumber: phoneNumber.trim(),
+          region,
+          zone,
+          woreda,
+          kebele,
+          houseNumber,
+          nationality,
+          age: Number(age) || 30,
+          occupation,
+          positionRole,
+          nationalIdNumber,
+          nationalIdIssueDate,
+          firearmType,
+          serialNumber: serialNumber.trim(),
+          weaponCode,
+          bulletCount: Number(bulletCount) || 0,
+          magazineCount: Number(magazineCount) || 1,
+          ownership,
+          mechanism,
+          countryOfOrigin,
+          manufactureYear,
+          registrationPlace,
+          registrationDate,
+          expiryDate,
+          photoUrl,
+          ownerSignature,
+          registrarName,
+          registrarSignature: registrarSignature || DEFAULT_REGISTRAR_SIGNATURE,
+          approverName: nextApproverName,
+          ...(shouldResubmitForApproval ? { status: 'በሂደት ላይ' as const, rejectionReason: '' } : {}),
+        };
+
+        updateRegistration(initialData.id, updatePayload);
+
+        const updated: FirearmRegistration = {
+          ...initialData,
+          ...updatePayload,
+        };
+        onSuccess(updated, targetAction);
+      } else if (depotDispatch) {
+        const saved = await completeNonPoliceDispatchRegistration(depotDispatch.id, {
+          fullName: fullName.trim(),
+          phoneNumber: phoneNumber.trim(),
+          region,
+          zone,
+          woreda,
+          kebele,
+          houseNumber,
+          nationality,
+          age: Number(age) || 30,
+          occupation,
+          positionRole,
+          nationalIdNumber,
+          nationalIdIssueDate,
+          firearmType,
+          serialNumber: serialNumber.trim(),
+          weaponCode,
+          bulletCount: Number(bulletCount) || 0,
+          magazineCount: Number(magazineCount) || 1,
+          ownership,
+          mechanism,
+          countryOfOrigin,
+          manufactureYear,
+          registrationPlace,
+          registrationDate,
+          expiryDate,
+          photoUrl,
+          ownerSignature: ownerSignature || DEFAULT_REGISTRAR_SIGNATURE,
+          registrarName,
+          registrarSignature: registrarSignature || DEFAULT_REGISTRAR_SIGNATURE,
+          approverName: officialApproverName,
+          approverSignature: branding.defaultApproverSignature,
+        });
+        onSuccess(saved, targetAction);
+      } else {
+        const saved = await addRegistration({
+          fullName: fullName.trim(),
+          phoneNumber: phoneNumber.trim(),
+          region,
+          zone,
+          woreda,
+          kebele,
+          houseNumber,
+          nationality,
+          age: Number(age) || 30,
+          occupation,
+          positionRole,
+          nationalIdNumber,
+          nationalIdIssueDate,
+          firearmType,
+          serialNumber: serialNumber.trim(),
+          weaponCode,
+          bulletCount: Number(bulletCount) || 0,
+          magazineCount: Number(magazineCount) || 1,
+          ownership,
+          mechanism,
+          countryOfOrigin,
+          manufactureYear,
+          registrationPlace,
+          registrationDate,
+          expiryDate,
+          photoUrl,
+          ownerSignature: ownerSignature || DEFAULT_REGISTRAR_SIGNATURE,
+          registrarName,
+          registrarSignature: registrarSignature || DEFAULT_REGISTRAR_SIGNATURE,
+          approverName: officialApproverName,
+          approverSignature: branding.defaultApproverSignature,
+        });
+        onSuccess(saved, targetAction);
+      }
+    } catch (err) {
+      console.error('Registration submission error:', err);
+      showValidationError('ምዝገባውን በማስቀመጥ ላይ ችግር ተፈጥሯል፤ እባክዎ መረጃውን አረጋግጠው እንደገና ይሞክሩ፡፡');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -364,7 +373,26 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
         </div>
       </div>
 
-      <form className="mt-6 space-y-6">
+      {formError && (
+        <div
+          ref={errorBannerRef}
+          className="mt-4 flex items-start justify-between gap-3 rounded-2xl border-2 border-rose-400 bg-rose-50 p-4 text-xs font-bold text-rose-900 shadow-sm"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="h-5 w-5 text-rose-700 shrink-0 mt-0.5" />
+            <span className="leading-relaxed">{formError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFormError(null)}
+            className="text-rose-700 hover:text-rose-950 font-black px-1.5 cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      <form onSubmit={(e) => handleSubmit(e, 'idCard')} className="mt-6 space-y-6">
         {/* ============================================================== */}
         {/* SECTION 1: REGISTRANT PHOTO & PERSONAL IDENTITY                */}
         {/* ============================================================== */}
@@ -1003,15 +1031,18 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
         <div className="flex flex-col md:flex-row items-center justify-between gap-4 border-t border-slate-200 pt-5">
           <div className="text-xs font-semibold text-slate-700 flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-amber-600 shrink-0"></span>
-            <span>አድሚኑ መዝግቦ ወደ ሃላፊው ይልካል፤ የስራ ሂደት ሃላፊው ካጸደቀው በኋላ ብቻ ፕሪንት ይደረጋል፡፡</span>
+            <span>
+              አድሚኑ መዝግቦ ወደ ስራ ሂደት ሃላፊው (<b className="text-blue-950">{officialApproverName}</b>) ይልካል፤ ሃላፊው ካጸደቀው በኋላ ብቻ ፕሪንት ይደረጋል፡፡
+            </span>
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-3 w-full md:w-auto">
             {onCancel && (
               <button
                 type="button"
+                disabled={isSubmitting}
                 onClick={onCancel}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
               >
                 ተመለስ
               </button>
@@ -1020,7 +1051,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
             {/* Submit and Send to Official (መዝግበህ ወደ ሃላፊው ላክ) */}
             <button
               type="button"
-              disabled={isDuplicateBlocked}
+              disabled={isDuplicateBlocked || isSubmitting}
               onClick={(e) => handleSubmit(e, 'idCard')}
               title={
                 isDuplicateBlocked
@@ -1028,19 +1059,23 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                   : 'መዝግበህ ወደ ሃላፊው ላክ'
               }
               className={`flex flex-1 md:flex-none items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-extrabold shadow-xs transition active:scale-[0.98] whitespace-nowrap ${
-                isDuplicateBlocked
+                isDuplicateBlocked || isSubmitting
                   ? 'bg-slate-200 text-slate-500 border border-slate-300 cursor-not-allowed'
                   : 'bg-blue-900 text-white hover:bg-blue-800 cursor-pointer'
               }`}
             >
               <IdCard className="h-4 w-4 text-amber-300" />
-              {isDuplicateBlocked ? 'መሳሪያው ቀደም ሲል ተመዝግቧል (የተከለከለ)' : 'መዝግበህ ወደ ሃላፊው ላክ (Send to Approver)'}
+              {isSubmitting
+                ? 'በመመዝገብና ወደ ሃላፊው በመላክ ላይ...'
+                : isDuplicateBlocked
+                ? 'መሳሪያው ቀደም ሲል ተመዝግቧል (የተከለከለ)'
+                : 'መዝግበህ ወደ ሃላፊው ላክ (Send to Approver)'}
             </button>
 
             {/* Submit and Preview Certificate */}
             <button
               type="button"
-              disabled={isDuplicateBlocked}
+              disabled={isDuplicateBlocked || isSubmitting}
               onClick={(e) => handleSubmit(e, 'certificate')}
               title={
                 isDuplicateBlocked
@@ -1048,13 +1083,13 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                   : 'ወደ ሃላፊው ላክና ሰርቲፊኬት እይ'
               }
               className={`flex flex-1 md:flex-none items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold border transition active:scale-[0.98] whitespace-nowrap ${
-                isDuplicateBlocked
+                isDuplicateBlocked || isSubmitting
                   ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
                   : 'bg-white text-slate-800 border-slate-300 hover:bg-slate-50 cursor-pointer shadow-2xs'
               }`}
             >
               <FileText className="h-4 w-4 text-blue-900" />
-              ወደ ሃላፊው ላክና ሰርቲፊኬት እይ
+              {isSubmitting ? 'በመላክ ላይ...' : 'ወደ ሃላፊው ላክና ሰርቲፊኬት እይ'}
             </button>
           </div>
         </div>
