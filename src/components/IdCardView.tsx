@@ -4,7 +4,9 @@ import { FirearmRegistration, SystemBranding } from '../types/index.ts';
 import { useSystem } from '../context/SystemContext.tsx';
 import { FirearmLifecycleModal } from './FirearmLifecycleModal.tsx';
 import { encodeCode128B } from '../utils/barcode.ts';
-import { Printer, ShieldCheck, AlertTriangle, Lock, Download, User, Scissors, Check, SlidersHorizontal, CreditCard, ArrowRightLeft, Archive, Phone } from 'lucide-react';
+import { prepareBlendedIdPortrait } from '../utils/portraitProcessor.ts';
+import { prepareBoldSignature } from '../utils/signatureProcessor.ts';
+import { Printer, ShieldCheck, AlertTriangle, Lock, Download, User, Scissors, Check, SlidersHorizontal, CreditCard, ArrowRightLeft, Archive, Phone, Edit3 } from 'lucide-react';
 
 interface IdCardViewProps {
   registration: FirearmRegistration;
@@ -35,7 +37,66 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
   const [showCropMarks, setShowCropMarks] = useState<boolean>(true);
   const [screenZoom, setScreenZoom] = useState<'atm' | 'large'>('atm');
   const [showLifecycleModal, setShowLifecycleModal] = useState<boolean>(false);
+  const [blendedPhotoUrl, setBlendedPhotoUrl] = useState<string>(registration.photoUrl || '');
+  const [boldOwnerSig, setBoldOwnerSig] = useState<string>(registration.ownerSignature || '');
+  const [boldApproverSig, setBoldApproverSig] = useState<string>(
+    registration.approverSignature || branding.defaultApproverSignature || ''
+  );
   const printContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const rawPhoto = registration.photoUrl || '';
+    if (!rawPhoto) {
+      setBlendedPhotoUrl('');
+      return;
+    }
+    setBlendedPhotoUrl(rawPhoto);
+    prepareBlendedIdPortrait(rawPhoto).then((processed) => {
+      if (!cancelled && processed) {
+        setBlendedPhotoUrl(processed);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [registration.photoUrl]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const rawOwnerSig = registration.ownerSignature || '';
+    if (!rawOwnerSig) {
+      setBoldOwnerSig('');
+      return;
+    }
+    setBoldOwnerSig(rawOwnerSig);
+    prepareBoldSignature(rawOwnerSig).then((processed) => {
+      if (!cancelled && processed) {
+        setBoldOwnerSig(processed);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [registration.ownerSignature]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const rawApproverSig = registration.approverSignature || branding.defaultApproverSignature || '';
+    if (!rawApproverSig) {
+      setBoldApproverSig('');
+      return;
+    }
+    setBoldApproverSig(rawApproverSig);
+    prepareBoldSignature(rawApproverSig).then((processed) => {
+      if (!cancelled && processed) {
+        setBoldApproverSig(processed);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [registration.approverSignature, branding.defaultApproverSignature]);
 
   // Use the user's uploaded logo completely untouched (no whitening/erasing) inside a circular watermark
   const isCustomPoliceLogo =
@@ -59,6 +120,8 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
   const adminSavedOfficialName = credentials?.official?.fullName?.trim();
   const displayApproverName = isDepotPolice
     ? (registration.approverName || registration.approvedBy || adminSavedOfficialName || 'የግምጃ ቤት ሃላፊ')
+    : registration.customApproverOverride && registration.approverName?.trim()
+    ? registration.approverName.trim()
     : (
         (isCustomOfficialName(adminSavedOfficialName) ? adminSavedOfficialName : '') ||
         (isCustomOfficialName(registration.approvedBy) ? registration.approvedBy?.trim() : '') ||
@@ -117,17 +180,17 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
       style={{
         width: '420px',
         height: '265px',
-        background: 'linear-gradient(100deg, #98bce4 0%, #b1cfee 36%, #cbe0f5 56%, #e7f0f9 68%, #f7f9fc 78%, #ffffff 90%, #ffffff 100%)',
+        background: 'linear-gradient(102deg, #96bce4 0%, #b0cef0 35%, #cbe0f6 54%, #e5effa 68%, #f5f9fe 79%, #ffffff 90%, #ffffff 100%)',
         boxSizing: 'border-box',
       }}
     >
-      {/* Golden Inner Trim & Pure Whitish Glow Localized Around Right Portrait Zone */}
+      {/* Golden Inner Trim & Wide Diffused White-to-Blue Transition Around Right Portrait Area (No Circle, No Rectangle) */}
       <div className="pointer-events-none absolute inset-0 rounded-2xl border-[2.5px] border-amber-400/80 shadow-inner" />
       <div
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(ellipse 140px 150px at 85% 52%, rgba(255, 255, 255, 0.98) 0%, rgba(255, 255, 255, 0.9) 55%, transparent 100%)',
+            'radial-gradient(ellipse 190px 230px at 90% 48%, rgba(255, 255, 255, 0.98) 0%, rgba(255, 255, 255, 0.72) 52%, transparent 100%)',
         }}
       />
       
@@ -286,15 +349,15 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
             </div>
           </div>
 
-          {/* Right Side: Full Uncropped Portrait + Firearm Serial Number Barcode Underneath */}
+          {/* Right Side: Full Uncropped, Borderless Portrait + Firearm Serial Number Barcode Underneath */}
           <div className="relative flex w-[96px] flex-shrink-0 flex-col items-center justify-between py-0.5">
-            {/* Uncropped Portrait Photo */}
-            <div className="relative h-[112px] w-[94px] flex items-center justify-center">
+            {/* Uncropped Portrait Photo (no rectangle, no circle, seamlessly blended into front card) */}
+            <div className="relative h-[106px] w-[96px] flex items-end justify-center">
               {registration.photoUrl ? (
                 <img 
-                  src={registration.photoUrl} 
+                  src={blendedPhotoUrl || registration.photoUrl} 
                   alt={registration.fullName}
-                  className="max-h-full max-w-full object-contain mix-blend-multiply" 
+                  className="max-h-full max-w-full object-contain object-bottom" 
                 />
               ) : (
                 <div className="flex h-full w-full flex-col items-center justify-center text-slate-500">
@@ -336,24 +399,24 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
           </div>
         </div>
 
-        {/* 3. Bottom Signature Strip: Frosted Off-White Band so Dark-Ink Signatures & Expiry Date Stay 100% Crisp */}
+        {/* 3. Bottom Signature Strip: Frosted Off-White Band with Large Bold Dark-Ink Signatures */}
         <div
-          className="flex items-end justify-between border-t-2 border-amber-500/80 px-3 pt-0.5 pb-1.5 text-[8px]"
+          className="flex items-end justify-between border-t-2 border-amber-500/80 px-2.5 pt-0.5 pb-1 text-[8px]"
           style={{
             background: 'linear-gradient(90deg, #dce6f2 0%, #eaf0f7 55%, #f4f6f9 100%)',
           }}
         >
           {/* Owner Signature */}
           <div className="flex flex-col items-center">
-            <div className="h-4 w-20 flex items-center justify-center">
-              {registration.ownerSignature ? (
+            <div className="h-8 w-28 flex items-center justify-center">
+              {boldOwnerSig ? (
                 <img 
-                  src={registration.ownerSignature} 
+                  src={boldOwnerSig} 
                   alt="Owner Signature" 
-                  className="max-h-full max-w-full object-contain mix-blend-multiply contrast-125" 
+                  className="max-h-full max-w-full object-contain contrast-125" 
                 />
               ) : (
-                <span className="text-[7px] italic text-slate-700 font-mono font-bold">ተፈርሟል</span>
+                <span className="text-[7.5px] italic text-slate-800 font-mono font-black">ተፈርሟል</span>
               )}
             </div>
             <span className="font-extrabold text-slate-900 text-[7px] leading-tight">
@@ -362,7 +425,7 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
           </div>
 
           {/* Validity Expiry Indicator */}
-          <div className="flex flex-col items-center text-center">
+          <div className="flex flex-col items-center text-center pb-0.5">
             <span className={`text-[7.2px] font-black leading-tight ${isExpired ? 'text-red-700' : 'text-blue-950'}`}>
               የሚያበቃበት፡ {registration.expiryDate}
             </span>
@@ -372,19 +435,19 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
           </div>
 
           {/* Approver Signature & Official Name */}
-          <div className="flex flex-col items-center max-w-[132px]">
-            <div className="h-4 w-20 flex items-center justify-center">
-              {isApproved ? (
+          <div className="flex flex-col items-center max-w-[136px]">
+            <div className="h-8 w-28 flex items-center justify-center">
+              {isApproved && boldApproverSig ? (
                 <img 
-                  src={registration.approverSignature || branding.defaultApproverSignature} 
+                  src={boldApproverSig} 
                   alt="Approver Signature" 
-                  className="max-h-full max-w-full object-contain mix-blend-multiply contrast-125" 
+                  className="max-h-full max-w-full object-contain contrast-125" 
                 />
               ) : (
-                <span className="text-[6.8px] text-amber-900 italic font-bold">ይጸድቃል</span>
+                <span className="text-[7px] text-amber-900 italic font-bold">ይጸድቃል</span>
               )}
             </div>
-            <span className="font-black text-[#092147] text-[7px] leading-tight truncate max-w-[130px] text-center">
+            <span className="font-black text-[#092147] text-[7px] leading-tight truncate max-w-[134px] text-center">
               {displayApproverName}
             </span>
             <span className="font-extrabold text-slate-700 text-[6.5px] leading-tight">
@@ -661,9 +724,10 @@ export const IdCardView: React.FC<IdCardViewProps> = ({
               {!readOnlyPrintMode && onEdit && (
                 <button
                   onClick={onEdit}
-                  className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 transition hover:bg-slate-50 cursor-pointer shadow-2xs whitespace-nowrap"
+                  className="flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-bold text-blue-900 transition hover:bg-blue-100 cursor-pointer shadow-2xs whitespace-nowrap"
                 >
-                  መረጃውን አድስ
+                  <Edit3 className="h-3.5 w-3.5 text-blue-800" />
+                  <span>መረጃ / ስም / ፊርማ አርም (Edit)</span>
                 </button>
               )}
 

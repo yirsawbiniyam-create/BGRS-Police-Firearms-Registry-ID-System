@@ -355,13 +355,14 @@ export const FirearmsList: React.FC<FirearmsListProps> = ({
                             {!isApproved && <Lock className="h-3 w-3 text-amber-700" />}
                           </button>
 
-                          {/* Edit (allowed for Admin / when expired or specs change) */}
+                          {/* Edit (allowed even after approval without requiring re-approval) */}
                           <button
                             onClick={() => onEditRecord(r)}
-                            title="መረጃ አሻሽል / Edit"
-                            className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-950 cursor-pointer"
+                            title="መረጃ / ስም / ፊርማ አርም (Edit)"
+                            className="flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[11px] font-bold text-blue-900 hover:bg-blue-100 cursor-pointer whitespace-nowrap"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
+                            <span>አርም</span>
                           </button>
 
                           {/* Renew permit if expired */}

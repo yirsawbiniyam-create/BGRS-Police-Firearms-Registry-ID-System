@@ -128,6 +128,10 @@ const MainApp: React.FC = () => {
       setRegistrationConfirmation(
         `የ${savedRecord.fullName} ምዝገባ (${savedRecord.idCardNumber}) በተሳካ ሁኔታ ተመዝግቦ ወደ ስራ ሂደት ሃላፊው (${savedRecord.approverName || 'ሃላፊ'}) ማጽደቂያ ተልኳል!`
       );
+    } else if (savedRecord.status === 'የጸደቀ') {
+      setRegistrationConfirmation(
+        `የ${savedRecord.fullName} መዝገብ (${savedRecord.idCardNumber}) በተሳካ ሁኔታ ተዘምኗል — ድጋሚ ማጽደቅ ሳያስፈልግ በቀጥታ የጸደቀ ሆኖ ቀጥሏል!`
+      );
     } else {
       setRegistrationConfirmation(
         `የ${savedRecord.fullName} መዝገብ (${savedRecord.idCardNumber}) በተሳካ ሁኔታ ተዘምኗል!`
@@ -171,16 +175,18 @@ const MainApp: React.FC = () => {
             <div className="flex items-center gap-2">
               {!isPrinter && (
                 <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRegistrationConfirmation(null);
-                      setCurrentView('approvals');
-                    }}
-                    className="rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100 cursor-pointer"
-                  >
-                    የማጽደቂያ ሁኔታ እይ
-                  </button>
+                  {liveActiveRecord?.status === 'በሂደት ላይ' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRegistrationConfirmation(null);
+                        setCurrentView('approvals');
+                      }}
+                      className="rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100 cursor-pointer"
+                    >
+                      የማጽደቂያ ሁኔታ እይ
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
@@ -348,6 +354,7 @@ const MainApp: React.FC = () => {
               registration={liveActiveRecord}
               branding={branding}
               onBack={() => setCurrentView(isPrinter ? 'printQueue' : 'records')}
+              onEdit={isPrinter ? undefined : () => setCurrentView('editRegistration')}
               showActions={true}
               readOnlyPrintMode={isPrinter}
               onPrinted={() => markDepotRecordPrinted(liveActiveRecord.id, 'certificate')}

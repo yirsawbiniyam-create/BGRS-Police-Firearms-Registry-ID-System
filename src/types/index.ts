@@ -136,6 +136,7 @@ export interface FirearmRegistration {
   registrarSignature: string;      // የመዝጋቢ ፊርማ
   approverName: string;            // የሀላፊው ስም
   approverSignature: string;       // የሀላፊው ፊርማ
+  customApproverOverride?: boolean;
 
   // Approval & Lifecycle State
   status: RegistrationStatus;

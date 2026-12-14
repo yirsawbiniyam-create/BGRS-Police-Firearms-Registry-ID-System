@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { PhotoStudioModal } from './PhotoStudioModal.tsx';
 import { SignatureModal } from './SignatureModal.tsx';
-import { DEFAULT_SAMPLE_PHOTO, DEFAULT_REGISTRAR_SIGNATURE } from '../utils/assets.ts';
+import { DEFAULT_SAMPLE_PHOTO, DEFAULT_REGISTRAR_SIGNATURE, DEFAULT_APPROVER_SIGNATURE } from '../utils/assets.ts';
 
 interface RegistrationFormProps {
   onSuccess: (savedRecord: FirearmRegistration, targetView: 'idCard' | 'certificate') => void;
@@ -124,19 +124,39 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
   );
   const [ownerSignature, setOwnerSignature] = useState<string>(initialData?.ownerSignature || depotDispatch?.ownerSignature || '');
   const [registrarSignature, setRegistrarSignature] = useState<string>(
-    initialData?.registrarSignature || DEFAULT_REGISTRAR_SIGNATURE
+    initialData?.registrarSignature || branding.defaultRegistrarSignature || DEFAULT_REGISTRAR_SIGNATURE
   );
   const [registrarName, setRegistrarName] = useState(
     initialData?.registrarName || user?.fullName || 'ኢንስፔክተር አለሙ ከበደ'
   );
+  const [approverName, setApproverName] = useState(() => {
+    if (initialData?.customApproverOverride && initialData?.approverName?.trim()) {
+      return initialData.approverName.trim();
+    }
+    if (initialData?.sourceType === 'DEPOT_POLICE' && initialData?.approverName?.trim()) {
+      return initialData.approverName.trim();
+    }
+    return officialApproverName;
+  });
+  const [approverSignature, setApproverSignature] = useState<string>(
+    initialData?.approverSignature || branding.defaultApproverSignature || DEFAULT_APPROVER_SIGNATURE
+  );
+  const [editableIdCardNumber, setEditableIdCardNumber] = useState(
+    initialData?.idCardNumber || ''
+  );
+  const [editableCertNumber, setEditableCertNumber] = useState(
+    initialData?.certNumber || ''
+  );
 
   // Modals
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
-  const [signatureTarget, setSignatureTarget] = useState<'owner' | 'registrar' | null>(null);
+  const [signatureTarget, setSignatureTarget] = useState<'owner' | 'registrar' | 'approver' | null>(null);
 
   // Preview generated next numbers
-  const nextIdNum = initialData?.idCardNumber || getNextIdCardNumber();
-  const nextCertNum = initialData?.certNumber || getNextCertNumber();
+  const nextIdNum = (initialData ? editableIdCardNumber : '') || initialData?.idCardNumber || getNextIdCardNumber();
+  const nextCertNum = (initialData ? editableCertNumber : '') || initialData?.certNumber || getNextCertNumber();
+  const isAlreadyApproved = initialData?.status === 'የጸደቀ';
+  const isEditingExisting = Boolean(initialData);
 
   // Check duplicate serial number in existing records (Fraud prevention)
   const trimmedSerial = serialNumber.trim().toLowerCase();
@@ -197,14 +217,26 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
       if (initialData) {
         const shouldResubmitForApproval = initialData.status === 'የተከለከለ';
         const nextStatus = shouldResubmitForApproval ? ('በሂደት ላይ' as const) : initialData.status;
-        const nextApproverName =
-          initialData.sourceType === 'DEPOT_POLICE'
-            ? initialData.approverName
-            : nextStatus === 'በሂደት ላይ'
-            ? officialApproverName
-            : initialData.approverName || officialApproverName;
+        const resolvedEditedApproverName =
+          approverName.trim() || initialData.approverName || initialData.approvedBy || officialApproverName;
+
+        const customApproverSig =
+          approverSignature &&
+          approverSignature !== DEFAULT_APPROVER_SIGNATURE &&
+          approverSignature !== branding.defaultApproverSignature
+            ? approverSignature
+            : '';
+
+        const customRegistrarSig =
+          registrarSignature &&
+          registrarSignature !== DEFAULT_REGISTRAR_SIGNATURE &&
+          registrarSignature !== branding.defaultRegistrarSignature
+            ? registrarSignature
+            : '';
 
         const updatePayload: Partial<FirearmRegistration> = {
+          idCardNumber: editableIdCardNumber.trim() || initialData.idCardNumber,
+          certNumber: editableCertNumber.trim() || initialData.certNumber,
           fullName: fullName.trim(),
           phoneNumber: phoneNumber.trim(),
           region,
@@ -232,12 +264,20 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
           expiryDate,
           photoUrl,
           ownerSignature,
-          registrarName,
-          registrarSignature:
-            registrarSignature && registrarSignature !== DEFAULT_REGISTRAR_SIGNATURE && registrarSignature !== branding.defaultRegistrarSignature
-              ? registrarSignature
-              : '',
-          approverName: nextApproverName,
+          registrarName: registrarName.trim() || initialData.registrarName,
+          registrarSignature: customRegistrarSig,
+          approverName: resolvedEditedApproverName,
+          approverSignature: customApproverSig,
+          customApproverOverride:
+            Boolean(approverName.trim()) && approverName.trim() !== officialApproverName,
+          // Keep existing approved status intact when editing an approved record (NO re-approval needed)
+          status: nextStatus,
+          ...(nextStatus === 'የጸደቀ'
+            ? {
+                approvedBy: resolvedEditedApproverName,
+                approvedAt: initialData.approvedAt || new Date().toISOString(),
+              }
+            : {}),
           ...(shouldResubmitForApproval ? { status: 'በሂደት ላይ' as const, rejectionReason: '' } : {}),
         };
 
@@ -350,34 +390,67 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
           </div>
         </div>
       )}
-      {/* Header with Title and Auto-Generated Numbers */}
+      {/* Already Approved Edit Banner */}
+      {isAlreadyApproved && (
+        <div className="mb-5 flex items-start gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-xs text-emerald-950 shadow-2xs">
+          <CheckCircle className="h-5 w-5 text-emerald-700 shrink-0 mt-0.5" />
+          <div className="space-y-0.5">
+            <p className="font-black text-emerald-900">
+              አስቀድሞ የጸደቀ መዝገብ ማሻሻያ (Approved Record — No Re-Approval Required)
+            </p>
+            <p className="leading-relaxed text-emerald-900">
+              ይህ መታወቂያና ሰርቲፊኬት ቀድሞ የጸደቀ ስለሆነ ስም፣ ፎቶ፣ ፊርማዎችን፣ ቁጥሮችን እና ማንኛውንም መረጃ ማስተካከል ይችላሉ፤ ሲቀመጥ <b>ድጋሚ ማስጸደቅ ሳያስፈልግ በቀጥታ የጸደቀ ሆኖ ይቀጥላል</b>፡፡
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Header with Title and Sequential Numbers */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between border-b border-slate-200 pb-5 gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-black text-amber-900 border border-amber-200">
-              ይፋዊ መመዝገቢያ ቅጽ
+              {initialData ? 'የመዝገብ ማሻሻያ ቅጽ' : 'ይፋዊ መመዝገቢያ ቅጽ'}
             </span>
             <span className="text-xs text-slate-600 font-medium">
               በግለሰቦችና ተቋማት እጅ የሚገኙ የጦር መሳሪያዎች ምዝገባ
             </span>
           </div>
           <h2 className="mt-1.5 text-xl font-black text-slate-900 font-serif">
-            {initialData ? 'የጦር መሳሪያ ምዝገባ ማሻሻያ' : 'የጦር መሳሪያ ምዝገባ ቅጽ (Firearm Registration Form)'}
+            {initialData ? 'የጦር መሳሪያ ምዝገባ ማሻሻያ (Edit Everything)' : 'የጦር መሳሪያ ምዝገባ ቅጽ (Firearm Registration Form)'}
           </h2>
           <p className="text-xs text-slate-600 mt-0.5">
             {branding.commissionNameAm} • {branding.processNameAm}
           </p>
         </div>
 
-        {/* Auto Sequential Badges */}
+        {/* Sequential Badges (Editable when editing existing record) */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-right">
-            <div className="text-[10.5px] font-bold text-blue-900">ራስ-ሰር መታወቂያ ቁጥር</div>
-            <div className="font-mono text-xs font-black text-slate-900 tabular-nums">{nextIdNum}</div>
+          <div className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-right">
+            <div className="text-[10px] font-bold text-blue-900">መታወቂያ ቁጥር</div>
+            {initialData ? (
+              <input
+                type="text"
+                value={editableIdCardNumber}
+                onChange={(e) => setEditableIdCardNumber(e.target.value)}
+                className="mt-0.5 w-32 rounded border border-blue-300 bg-white px-2 py-0.5 font-mono text-xs font-black text-slate-900 tabular-nums focus:border-blue-800 focus:outline-none"
+              />
+            ) : (
+              <div className="font-mono text-xs font-black text-slate-900 tabular-nums">{nextIdNum}</div>
+            )}
           </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-right">
-            <div className="text-[10.5px] font-bold text-slate-600">የምስክር ወረቀት ቁጥር</div>
-            <div className="font-mono text-xs font-black text-slate-900 tabular-nums">{nextCertNum}</div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-right">
+            <div className="text-[10px] font-bold text-slate-600">የምስክር ወረቀት ቁጥር</div>
+            {initialData ? (
+              <input
+                type="text"
+                value={editableCertNumber}
+                onChange={(e) => setEditableCertNumber(e.target.value)}
+                className="mt-0.5 w-32 rounded border border-slate-300 bg-white px-2 py-0.5 font-mono text-xs font-black text-slate-900 tabular-nums focus:border-blue-800 focus:outline-none"
+              />
+            ) : (
+              <div className="font-mono text-xs font-black text-slate-900 tabular-nums">{nextCertNum}</div>
+            )}
           </div>
         </div>
       </div>
@@ -974,33 +1047,35 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
               <span className="block text-xs font-bold text-slate-800 mb-2">
                 የባለመሳሪያው ዲጂታል ፊርማ (Owner)
               </span>
-              <div className="flex items-center gap-3">
-                <div className="h-12 w-28 overflow-hidden rounded-lg border border-slate-300 bg-white flex items-center justify-center p-1">
+              <div className="flex items-center gap-2.5">
+                <div className="h-14 w-28 overflow-hidden rounded-lg border border-slate-300 bg-white flex items-center justify-center p-1">
                   {ownerSignature ? (
-                    <img src={ownerSignature} alt="Owner Signature" className="max-h-full max-w-full object-contain" />
+                    <img src={ownerSignature} alt="Owner Signature" className="max-h-full max-w-full object-contain contrast-125" />
                   ) : (
                     <span className="text-[10px] text-slate-400 italic">ያልተፈረመ</span>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setSignatureTarget('owner')}
-                  className="flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-900 hover:bg-blue-100 cursor-pointer whitespace-nowrap"
-                >
-                  <Edit3 className="h-3.5 w-3.5" /> ፈርም
-                </button>
+                <div className="flex flex-col gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setSignatureTarget('owner')}
+                    className="flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-900 hover:bg-blue-100 cursor-pointer whitespace-nowrap"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" /> ፈርም / ቀይር
+                  </button>
+                </div>
               </div>
             </div>
 
-            {/* Registrar Signature Launcher (የመዝጋቢው ፍርማ) */}
+            {/* Registrar Signature Launcher (የመዝጋቢው ፊርማ) */}
             <div className="md:col-span-1 rounded-xl border border-slate-200 bg-white p-3.5">
               <span className="block text-xs font-bold text-slate-800 mb-2">
                 የመዝጋቢው ዲጂታል ፊርማ (Registrar)
               </span>
-              <div className="flex items-center gap-3">
-                <div className="h-12 w-28 overflow-hidden rounded-lg border border-slate-300 bg-white flex items-center justify-center p-1">
+              <div className="flex items-center gap-2.5">
+                <div className="h-14 w-28 overflow-hidden rounded-lg border border-slate-300 bg-white flex items-center justify-center p-1">
                   {registrarSignature ? (
-                    <img src={registrarSignature} alt="Registrar Signature" className="max-h-full max-w-full object-contain" />
+                    <img src={registrarSignature} alt="Registrar Signature" className="max-h-full max-w-full object-contain contrast-125" />
                   ) : (
                     <span className="text-[10px] text-slate-400 italic">ያልተፈረመ</span>
                   )}
@@ -1010,7 +1085,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                   onClick={() => setSignatureTarget('registrar')}
                   className="flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-900 hover:bg-blue-100 cursor-pointer whitespace-nowrap"
                 >
-                  <Edit3 className="h-3.5 w-3.5" /> ፈርም
+                  <Edit3 className="h-3.5 w-3.5" /> ፈርም / ቀይር
                 </button>
               </div>
             </div>
@@ -1031,6 +1106,54 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                 የኮሚሽኑ ማህተም እና ፍቃድ በሲስተሙ አውቶማቲክ ይተገበራል
               </span>
             </div>
+
+            {/* Approver Name & Signature (Editable especially when editing existing/approved records) */}
+            <div className="md:col-span-3 rounded-xl border border-blue-200 bg-blue-50/40 p-3.5 grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+              <div>
+                <span className="block text-xs font-bold text-blue-950 mb-1">
+                  የሚያጸድቀው / ያጸደቀው የስራ ሂደት ሃላፊ ስም (Approver Name)
+                </span>
+                <input
+                  type="text"
+                  value={approverName}
+                  onChange={(e) => setApproverName(e.target.value)}
+                  placeholder={officialApproverName}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-blue-800 focus:outline-none"
+                />
+                <span className="mt-1 block text-[10.5px] text-slate-600">
+                  በመታወቂያው እና በሰርቲፊኬቱ ላይ የሚወጣው የሃላፊው ስም
+                </span>
+              </div>
+
+              <div>
+                <span className="block text-xs font-bold text-blue-950 mb-1.5">
+                  የሃላፊው ዲጂታል ፊርማ (Approver Signature)
+                </span>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="h-14 w-32 overflow-hidden rounded-lg border border-slate-300 bg-white flex items-center justify-center p-1">
+                    {approverSignature ? (
+                      <img src={approverSignature} alt="Approver Signature" className="max-h-full max-w-full object-contain contrast-125" />
+                    ) : (
+                      <span className="text-[10px] text-slate-400 italic">ያልተፈረመ</span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSignatureTarget('approver')}
+                    className="flex items-center gap-1 rounded-lg border border-blue-300 bg-white px-3 py-1.5 text-xs font-bold text-blue-900 hover:bg-blue-50 cursor-pointer whitespace-nowrap shadow-2xs"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" /> የሃላፊ ፊርማ ቀይር
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setApproverSignature(branding.defaultApproverSignature || DEFAULT_APPROVER_SIGNATURE)}
+                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+                  >
+                    ነባሩን መልስ
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1039,10 +1162,20 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
         {/* ============================================================== */}
         <div className="flex flex-col md:flex-row items-center justify-between gap-4 border-t border-slate-200 pt-5">
           <div className="text-xs font-semibold text-slate-700 flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-amber-600 shrink-0"></span>
-            <span>
-              አድሚኑ መዝግቦ ወደ ስራ ሂደት ሃላፊው (<b className="text-blue-950">{officialApproverName}</b>) ይልካል፤ ሃላፊው ካጸደቀው በኋላ ብቻ ፕሪንት ይደረጋል፡፡
-            </span>
+            <span className={`h-2 w-2 rounded-full shrink-0 ${isAlreadyApproved ? 'bg-emerald-600' : 'bg-amber-600'}`}></span>
+            {isAlreadyApproved ? (
+              <span className="text-emerald-900 font-bold">
+                ይህ መዝገብ አስቀድሞ የጸደቀ ስለሆነ ለውጦች ሲቀመጡ ድጋሚ ማጽደቅ ሳያስፈልግ በቀጥታ የጸደቀ ሆኖ ይቀጥላል፡፡
+              </span>
+            ) : isEditingExisting && initialData?.status === 'በሂደት ላይ' ? (
+              <span>
+                ለውጦቹ ተቀምጠው ለስራ ሂደት ሃላፊው (<b className="text-blue-950">{approverName || officialApproverName}</b>) ማጽደቂያ እንደቀረቡ ይቆያሉ፡፡
+              </span>
+            ) : (
+              <span>
+                አድሚኑ መዝግቦ ወደ ስራ ሂደት ሃላፊው (<b className="text-blue-950">{officialApproverName}</b>) ይልካል፤ ሃላፊው ካጸደቀው በኋላ ብቻ ፕሪንት ይደረጋል፡፡
+              </span>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-3 w-full md:w-auto">
@@ -1057,7 +1190,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
               </button>
             )}
 
-            {/* Submit and Send to Official (መዝግበህ ወደ ሃላፊው ላክ) */}
+            {/* Submit & Open ID Card */}
             <button
               type="button"
               disabled={isDuplicateBlocked || isSubmitting}
@@ -1065,23 +1198,31 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
               title={
                 isDuplicateBlocked
                   ? `ይህ መሳሪያ (${duplicateMatch?.serialNumber}) ቀደም ሲል በ${duplicateMatch?.fullName} ስም ተመዝግቦ ያለ በመሆኑ አዲስ ፈቃድ ማውጣት አይቻልም!`
+                  : isAlreadyApproved
+                  ? 'ለውጡን አስቀምጥ (ድጋሚ ማጽደቅ ሳያስፈልግ)'
                   : 'መዝግበህ ወደ ሃላፊው ላክ'
               }
               className={`flex flex-1 md:flex-none items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-extrabold shadow-xs transition active:scale-[0.98] whitespace-nowrap ${
                 isDuplicateBlocked || isSubmitting
                   ? 'bg-slate-200 text-slate-500 border border-slate-300 cursor-not-allowed'
+                  : isAlreadyApproved
+                  ? 'bg-emerald-700 text-white hover:bg-emerald-600 cursor-pointer'
                   : 'bg-blue-900 text-white hover:bg-blue-800 cursor-pointer'
               }`}
             >
               <IdCard className="h-4 w-4 text-amber-300" />
               {isSubmitting
-                ? 'በመመዝገብና ወደ ሃላፊው በመላክ ላይ...'
+                ? 'በማስቀመጥ ላይ...'
                 : isDuplicateBlocked
                 ? 'መሳሪያው ቀደም ሲል ተመዝግቧል (የተከለከለ)'
+                : isAlreadyApproved
+                ? 'ለውጡን አስቀምጥና መታወቂያ እይ'
+                : isEditingExisting && initialData?.status === 'በሂደት ላይ'
+                ? 'ለውጡን አስቀምጥና መታወቂያ እይ'
                 : 'መዝግበህ ወደ ሃላፊው ላክ (Send to Approver)'}
             </button>
 
-            {/* Submit and Preview Certificate */}
+            {/* Submit & Open Certificate */}
             <button
               type="button"
               disabled={isDuplicateBlocked || isSubmitting}
@@ -1089,6 +1230,8 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
               title={
                 isDuplicateBlocked
                   ? `ይህ መሳሪያ (${duplicateMatch?.serialNumber}) ቀደም ሲል በ${duplicateMatch?.fullName} ስም ተመዝግቦ ያለ በመሆኑ አዲስ ፈቃድ ማውጣት አይቻልም!`
+                  : isAlreadyApproved
+                  ? 'ለውጡን አስቀምጥና ሰርቲፊኬት እይ'
                   : 'ወደ ሃላፊው ላክና ሰርቲፊኬት እይ'
               }
               className={`flex flex-1 md:flex-none items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold border transition active:scale-[0.98] whitespace-nowrap ${
@@ -1098,7 +1241,11 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
               }`}
             >
               <FileText className="h-4 w-4 text-blue-900" />
-              {isSubmitting ? 'በመላክ ላይ...' : 'ወደ ሃላፊው ላክና ሰርቲፊኬት እይ'}
+              {isSubmitting
+                ? 'በማስቀመጥ ላይ...'
+                : isAlreadyApproved || (isEditingExisting && initialData?.status === 'በሂደት ላይ')
+                ? 'ለውጡን አስቀምጥና ሰርቲፊኬት እይ'
+                : 'ወደ ሃላፊው ላክና ሰርቲፊኬት እይ'}
             </button>
           </div>
         </div>
@@ -1121,11 +1268,15 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
         title={
           signatureTarget === 'registrar'
             ? 'የመዝጋቢው ባለስልጣን ዲጂታል ፊርማ (Registrar Signature)'
+            : signatureTarget === 'approver'
+            ? 'የስራ ሂደት ሃላፊው ዲጂታል ፊርማ (Approver Signature)'
             : 'የባለመሳሪያው ዲጂታል ፊርማ (Owner Signature)'
         }
         onSignatureSaved={(sig) => {
           if (signatureTarget === 'registrar') {
             setRegistrarSignature(sig);
+          } else if (signatureTarget === 'approver') {
+            setApproverSignature(sig);
           } else {
             setOwnerSignature(sig);
           }

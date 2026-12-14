@@ -4,12 +4,14 @@ import { FirearmRegistration, SystemBranding } from '../types/index.ts';
 import { useSystem } from '../context/SystemContext.tsx';
 import { FirearmLifecycleModal } from './FirearmLifecycleModal.tsx';
 import { encodeCode128B } from '../utils/barcode.ts';
-import { Printer, Lock, ArrowLeft, User, ArrowRightLeft, Archive } from 'lucide-react';
+import { prepareBoldSignature } from '../utils/signatureProcessor.ts';
+import { Printer, Lock, ArrowLeft, User, ArrowRightLeft, Archive, Edit3 } from 'lucide-react';
 
 interface CertificateViewProps {
   registration: FirearmRegistration;
   branding: SystemBranding;
   onBack?: () => void;
+  onEdit?: () => void;
   showActions?: boolean;
   readOnlyPrintMode?: boolean;
   onPrinted?: () => void;
@@ -19,6 +21,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
   registration,
   branding,
   onBack,
+  onEdit,
   showActions = true,
   readOnlyPrintMode = false,
   onPrinted,
@@ -26,6 +29,13 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
   const { credentials } = useSystem();
   const [certQrUrl, setCertQrUrl] = useState<string>('');
   const [showLifecycleModal, setShowLifecycleModal] = useState<boolean>(false);
+  const [boldRegistrarSig, setBoldRegistrarSig] = useState<string>(
+    registration.registrarSignature || branding.defaultRegistrarSignature || ''
+  );
+  const [boldOwnerSig, setBoldOwnerSig] = useState<string>(registration.ownerSignature || '');
+  const [boldApproverSig, setBoldApproverSig] = useState<string>(
+    registration.approverSignature || branding.defaultApproverSignature || ''
+  );
   const isApproved = registration.status === 'የጸደቀ';
   const isExpired = new Date(registration.expiryDate) < new Date();
   const isSurrendered = registration.status === 'ገቢ የተደረገ' || registration.isSurrendered;
@@ -38,6 +48,8 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
   const adminSavedOfficialName = credentials?.official?.fullName?.trim();
   const displayApproverName = isDepotPolice
     ? (registration.approverName || registration.approvedBy || adminSavedOfficialName || 'የግምጃ ቤት ሃላፊ')
+    : registration.customApproverOverride && registration.approverName?.trim()
+    ? registration.approverName.trim()
     : (
         (isCustomOfficialName(adminSavedOfficialName) ? adminSavedOfficialName : '') ||
         (isCustomOfficialName(registration.approvedBy) ? registration.approvedBy?.trim() : '') ||
@@ -76,6 +88,48 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
       .then((url) => setCertQrUrl(url))
       .catch((err) => console.error('Failed to generate Certificate QR code', err));
   }, [verificationUrl, registration.idCardNumber, isApproved]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const rawReg = registration.registrarSignature || branding.defaultRegistrarSignature || '';
+    setBoldRegistrarSig(rawReg);
+    if (rawReg) {
+      prepareBoldSignature(rawReg).then((res) => {
+        if (!cancelled && res) setBoldRegistrarSig(res);
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [registration.registrarSignature, branding.defaultRegistrarSignature]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const rawOwner = registration.ownerSignature || '';
+    setBoldOwnerSig(rawOwner);
+    if (rawOwner) {
+      prepareBoldSignature(rawOwner).then((res) => {
+        if (!cancelled && res) setBoldOwnerSig(res);
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [registration.ownerSignature]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const rawApprover = registration.approverSignature || branding.defaultApproverSignature || '';
+    setBoldApproverSig(rawApprover);
+    if (rawApprover) {
+      prepareBoldSignature(rawApprover).then((res) => {
+        if (!cancelled && res) setBoldApproverSig(res);
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [registration.approverSignature, branding.defaultApproverSignature]);
 
   const handlePrint = () => {
     if (!isApproved) return;
@@ -131,6 +185,16 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
                     {registration.lifecycleHistory.length}
                   </span>
                 )}
+              </button>
+            )}
+
+            {!readOnlyPrintMode && onEdit && (
+              <button
+                onClick={onEdit}
+                className="flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-bold text-blue-900 transition hover:bg-blue-100 cursor-pointer shadow-2xs whitespace-nowrap"
+              >
+                <Edit3 className="h-3.5 w-3.5 text-blue-800" />
+                <span>መረጃ / ስም / ፊርማ አርም (Edit)</span>
               </button>
             )}
 
@@ -496,11 +560,11 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
             <div className="grid grid-cols-3 gap-3 items-end text-center">
               {/* 1. Registrar Signature Section */}
               <div className="flex flex-col items-center">
-                <div className="h-11 w-full flex items-center justify-center">
+                <div className="h-14 w-full flex items-center justify-center">
                   <img 
-                    src={registration.registrarSignature || branding.defaultRegistrarSignature} 
+                    src={boldRegistrarSig || registration.registrarSignature || branding.defaultRegistrarSignature} 
                     alt="Registrar Signature" 
-                    className="max-h-full max-w-full object-contain" 
+                    className="max-h-full max-w-full object-contain contrast-125" 
                   />
                 </div>
                 <div className="w-full border-t border-slate-400 pt-1">
@@ -514,12 +578,12 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
 
               {/* 2. Recipient / Owner Signature Section */}
               <div className="flex flex-col items-center">
-                <div className="h-11 w-full flex items-center justify-center">
-                  {registration.ownerSignature ? (
+                <div className="h-14 w-full flex items-center justify-center">
+                  {boldOwnerSig ? (
                     <img 
-                      src={registration.ownerSignature} 
+                      src={boldOwnerSig} 
                       alt="Owner Signature" 
-                      className="max-h-full max-w-full object-contain" 
+                      className="max-h-full max-w-full object-contain contrast-125" 
                     />
                   ) : (
                     <span className="text-[10px] italic text-slate-400">የተረካቢ ፊርማ</span>
@@ -558,12 +622,12 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
                   </div>
                 </div>
 
-                <div className="relative z-20 h-11 w-full flex items-center justify-center">
-                  {isApproved ? (
+                <div className="relative z-20 h-14 w-full flex items-center justify-center">
+                  {isApproved && boldApproverSig ? (
                     <img 
-                      src={registration.approverSignature || branding.defaultApproverSignature} 
+                      src={boldApproverSig} 
                       alt="Approver Signature" 
-                      className="max-h-full max-w-full object-contain" 
+                      className="max-h-full max-w-full object-contain contrast-125" 
                     />
                   ) : (
                     <span className="text-[10px] font-bold text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded">

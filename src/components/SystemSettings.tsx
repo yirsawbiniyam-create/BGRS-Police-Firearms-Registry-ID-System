@@ -16,10 +16,13 @@ import {
   Wand2,
   KeyRound,
   Lock,
-  Palette
+  Palette,
+  Building2,
+  Edit3
 } from 'lucide-react';
 import { compressImage } from '../utils/imageCompressor.ts';
 import { SecuritySettings } from './SecuritySettings.tsx';
+import { SignatureModal } from './SignatureModal.tsx';
 
 interface SystemSettingsProps {
   initialTab?: 'branding' | 'security';
@@ -28,13 +31,32 @@ interface SystemSettingsProps {
 export const SystemSettings: React.FC<SystemSettingsProps> = ({ initialTab = 'branding' }) => {
   const { branding, updateBranding, resetBrandingToDefaults, firestoreStatus } = useSystem();
   const [activeTab, setActiveTab] = useState<'branding' | 'security'>(initialTab);
+  const [commissionNameAm, setCommissionNameAm] = useState(branding.commissionNameAm);
+  const [commissionNameEn, setCommissionNameEn] = useState(branding.commissionNameEn);
+  const [processNameAm, setProcessNameAm] = useState(branding.processNameAm);
+  const [processNameEn, setProcessNameEn] = useState(branding.processNameEn);
   const [phone, setPhone] = useState(branding.contactPhone);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [sigModalTarget, setSigModalTarget] = useState<'defaultApproverSignature' | 'defaultRegistrarSignature' | null>(null);
 
   useEffect(() => {
     setActiveTab(initialTab);
   }, [initialTab]);
+
+  useEffect(() => {
+    setCommissionNameAm(branding.commissionNameAm);
+    setCommissionNameEn(branding.commissionNameEn);
+    setProcessNameAm(branding.processNameAm);
+    setProcessNameEn(branding.processNameEn);
+    setPhone(branding.contactPhone);
+  }, [
+    branding.commissionNameAm,
+    branding.commissionNameEn,
+    branding.processNameAm,
+    branding.processNameEn,
+    branding.contactPhone,
+  ]);
 
   const handleFileUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
@@ -84,12 +106,30 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ initialTab = 'br
     setTimeout(() => setSaveSuccess(false), 4000);
   };
 
-  const handleSavePhone = async (e: React.FormEvent) => {
+  const handleSaveInstitutionInfo = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsUploading(true);
-    await updateBranding({ contactPhone: phone });
+    await updateBranding({
+      commissionNameAm: commissionNameAm.trim() || branding.commissionNameAm,
+      commissionNameEn: commissionNameEn.trim() || branding.commissionNameEn,
+      processNameAm: processNameAm.trim() || branding.processNameAm,
+      processNameEn: processNameEn.trim() || branding.processNameEn,
+      contactPhone: phone.trim() || branding.contactPhone,
+    });
     setIsUploading(false);
     triggerSuccess();
+  };
+
+  const handleSignatureFromModal = async (dataUrl: string) => {
+    if (!sigModalTarget) return;
+    setIsUploading(true);
+    try {
+      await updateBranding({ [sigModalTarget]: dataUrl });
+      triggerSuccess();
+    } finally {
+      setIsUploading(false);
+      setSigModalTarget(null);
+    }
   };
 
   return (
@@ -326,19 +366,28 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ initialTab = 'br
               <img
                 src={branding.defaultApproverSignature}
                 alt="Approver Signature"
-                className="max-h-full max-w-full object-contain"
+                className="max-h-full max-w-full object-contain contrast-125"
               />
             </div>
           </div>
-          <label className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50 transition shadow-2xs">
-            <Upload className="h-4 w-4 text-blue-900" /> አዲስ የሃላፊ ፊርማ ጫን
-            <input
-              type="file"
-              accept="image/*"
-              onChange={(e) => handleFileUpload(e, 'defaultApproverSignature')}
-              className="hidden"
-            />
-          </label>
+          <div className="mt-4 flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => setSigModalTarget('defaultApproverSignature')}
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-blue-900 py-2.5 text-xs font-bold text-white hover:bg-blue-800 transition shadow-xs"
+            >
+              <Edit3 className="h-4 w-4" /> በስክሪን ፈርም / ፊርማ ቀይር
+            </button>
+            <label className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 transition shadow-2xs">
+              <Upload className="h-4 w-4 text-blue-900" /> የሃላፊ ፊርማ ምስል ጫን
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => handleFileUpload(e, 'defaultApproverSignature')}
+                className="hidden"
+              />
+            </label>
+          </div>
         </div>
 
         {/* 5. Registrar Default Signature */}
@@ -357,19 +406,28 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ initialTab = 'br
               <img
                 src={branding.defaultRegistrarSignature}
                 alt="Registrar Signature"
-                className="max-h-full max-w-full object-contain"
+                className="max-h-full max-w-full object-contain contrast-125"
               />
             </div>
           </div>
-          <label className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50 transition shadow-2xs">
-            <Upload className="h-4 w-4 text-blue-900" /> አዲስ የመዝጋቢ ፊርማ ጫን
-            <input
-              type="file"
-              accept="image/*"
-              onChange={(e) => handleFileUpload(e, 'defaultRegistrarSignature')}
-              className="hidden"
-            />
-          </label>
+          <div className="mt-4 flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => setSigModalTarget('defaultRegistrarSignature')}
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-blue-900 py-2.5 text-xs font-bold text-white hover:bg-blue-800 transition shadow-xs"
+            >
+              <Edit3 className="h-4 w-4" /> በስክሪን ፈርም / ፊርማ ቀይር
+            </button>
+            <label className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 transition shadow-2xs">
+              <Upload className="h-4 w-4 text-blue-900" /> የመዝጋቢ ፊርማ ምስል ጫን
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => handleFileUpload(e, 'defaultRegistrarSignature')}
+                className="hidden"
+              />
+            </label>
+          </div>
         </div>
 
         {/* 6. Official Stamp & Seal */}
@@ -406,27 +464,79 @@ export const SystemSettings: React.FC<SystemSettingsProps> = ({ initialTab = 'br
         </div>
       </div>
 
-      {/* Emergency Contact Phone Config */}
+      {/* Institution Names, Process Titles & Contact Phone Config */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-        <h3 className="text-sm font-bold text-blue-950 mb-2 flex items-center gap-2">
-          <Phone className="h-4 w-4 text-blue-800" /> በመታወቂያው ጀርባ ላይ የሚታተም የፖሊስ ኮሚሽን ስልክ ቁጥር
+        <h3 className="text-sm font-bold text-blue-950 mb-1.5 flex items-center gap-2">
+          <Building2 className="h-4 w-4 text-blue-800" /> የተቋም ስም፣ የስራ ሂደት ስም እና የስልክ ቁጥር ማስተካከያ
         </h3>
         <p className="text-xs text-slate-600 mb-4">
-          በመታወቂያው ጀርባ ላይ በጥብቅ ማሳሰቢያው ስር የሚጻፈው ስልክ ቁጥር
+          በመታወቂያው፣ በሰርቲፊኬቱ እና በሲስተሙ ራስጌ ላይ የሚታዩትን የተቋምና የስራ ሂደት ስሞች እንዲሁም የስልክ ቁጥር እዚህ መቀየር ይችላሉ
         </p>
-        <form onSubmit={handleSavePhone} className="flex gap-3 max-w-md">
-          <input
-            type="text"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm text-slate-900 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
-          />
-          <button
-            type="submit"
-            className="rounded-xl bg-blue-900 px-5 py-2 text-xs font-bold text-white hover:bg-blue-800 transition cursor-pointer whitespace-nowrap shadow-xs"
-          >
-            አስቀምጥ
-          </button>
+        <form onSubmit={handleSaveInstitutionInfo} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-bold text-slate-800 mb-1">
+              የፖሊስ ኮሚሽን ስም (በአማርኛ)
+            </label>
+            <input
+              type="text"
+              value={commissionNameAm}
+              onChange={(e) => setCommissionNameAm(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-800 mb-1">
+              Commission Name (English)
+            </label>
+            <input
+              type="text"
+              value={commissionNameEn}
+              onChange={(e) => setCommissionNameEn(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-800 mb-1">
+              የስራ ሂደት ስም (በአማርኛ)
+            </label>
+            <input
+              type="text"
+              value={processNameAm}
+              onChange={(e) => setProcessNameAm(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-800 mb-1">
+              Department / Process Name (English)
+            </label>
+            <input
+              type="text"
+              value={processNameEn}
+              onChange={(e) => setProcessNameEn(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-800 mb-1 flex items-center gap-1.5">
+              <Phone className="h-3.5 w-3.5 text-blue-800" /> የፖሊስ ኮሚሽን ስልክ ቁጥር (በመታወቂያው ጀርባ የሚታተም)
+            </label>
+            <input
+              type="text"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
+            />
+          </div>
+          <div className="flex items-end">
+            <button
+              type="submit"
+              disabled={isUploading}
+              className="flex items-center gap-2 rounded-xl bg-blue-900 px-6 py-2.5 text-xs font-bold text-white hover:bg-blue-800 transition cursor-pointer whitespace-nowrap shadow-xs disabled:opacity-50"
+            >
+              <Check className="h-4 w-4" /> ስሞችንና ስልክ ቁጥሩን አስቀምጥ
+            </button>
+          </div>
         </form>
       </div>
 
@@ -487,6 +597,17 @@ service cloud.firestore {
       </div>
     </>
   )}
+
+      <SignatureModal
+        isOpen={sigModalTarget !== null}
+        onClose={() => setSigModalTarget(null)}
+        title={
+          sigModalTarget === 'defaultApproverSignature'
+            ? 'የስራ ሂደት ሃላፊው ዋና ዲጂታል ፊርማ (Approver Default Signature)'
+            : 'የመዝጋቢው ዋና ዲጂታል ፊርማ (Registrar Default Signature)'
+        }
+        onSignatureSaved={handleSignatureFromModal}
+      />
 </div>
   );
 };

@@ -38,8 +38,8 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
 
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = '#0F2864'; // Official dark blue ink
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#051336'; // Bold dark navy official ink
+    ctx.lineWidth = 5.5;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     setHasDrawn(false);
