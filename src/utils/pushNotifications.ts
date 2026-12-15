@@ -78,7 +78,8 @@ export async function syncExistingPushSubscriptionRole(user: AuthUser): Promise<
 }
 
 export async function enablePhonePushNotifications(
-  user: AuthUser
+  user: AuthUser,
+  logoUrl?: string
 ): Promise<{ ok: boolean; permission: PushSupportState; message: string }> {
   await unlockAlertAudio();
 
@@ -152,7 +153,7 @@ export async function enablePhonePushNotifications(
     try {
       await reg.showNotification('🔔 የስልክ እና የድምፅ ኖትፊኬሽን ነቅቷል!', {
         body: `${user.fullName} — ከአሁን በኋላ ሲስተሙ ባይከፈትም አዲስ መልዕክት ሲደርስ በድምፅና በስልክዎ ላይ ይታያል፡፡`,
-        icon: '/pwa-192x192.png',
+        icon: logoUrl || '/api/branding/police-logo',
         badge: '/pwa-192x192.png',
         tag: 'bgrs-push-enabled',
         silent: false,
@@ -193,7 +194,10 @@ export async function disablePhonePushNotifications(): Promise<void> {
   }
 }
 
-export async function sendTestPhoneNotification(user: AuthUser): Promise<{ ok: boolean; sent: number }> {
+export async function sendTestPhoneNotification(
+  user: AuthUser,
+  logoUrl?: string
+): Promise<{ ok: boolean; sent: number }> {
   await unlockAlertAudio();
   const soundType: RoleNotificationSoundType = user.role === 'OFFICIAL' ? 'pending_approval' : 'approved';
   await playRoleNotificationSound(soundType);
@@ -222,6 +226,7 @@ export async function sendTestPhoneNotification(user: AuthUser): Promise<{ ok: b
     body: `${user.fullName} — የድምፅና የስልክ ኖትፊኬሽን በትክክል እየሰራ ነው፡፡`,
     tag: `bgrs-local-test-${Date.now()}`,
     targetView: user.role === 'OFFICIAL' ? 'approvals' : user.role === 'PRINTER' ? 'printQueue' : 'records',
+    icon: logoUrl,
   });
   return { ok: true, sent: 1 };
 }
@@ -232,19 +237,21 @@ export async function showLocalSystemNotification(params: {
   tag: string;
   targetView?: string;
   recordId?: string;
+  icon?: string;
 }): Promise<void> {
   if (getBrowserNotificationPermission() !== 'granted') return;
 
   const url = params.targetView
     ? `/?view=${encodeURIComponent(params.targetView)}${params.recordId ? `&recordId=${encodeURIComponent(params.recordId)}` : ''}`
     : '/';
+  const resolvedIcon = params.icon || '/api/branding/police-logo';
 
   try {
     const reg = await registerNotificationServiceWorker();
     if (reg && typeof reg.showNotification === 'function') {
       await reg.showNotification(params.title, {
         body: params.body,
-        icon: '/pwa-192x192.png',
+        icon: resolvedIcon,
         badge: '/pwa-192x192.png',
         tag: params.tag,
         renotify: true,
@@ -264,7 +271,7 @@ export async function showLocalSystemNotification(params: {
   try {
     new Notification(params.title, {
       body: params.body,
-      icon: '/pwa-192x192.png',
+      icon: resolvedIcon,
       tag: params.tag,
     });
   } catch {}

@@ -1,5 +1,5 @@
 /* BGRS Police Firearms Registry - Background Push & PWA Service Worker */
-const CACHE_NAME = 'bgrs-police-pwa-v1';
+const CACHE_NAME = 'bgrs-police-pwa-v2';
 const APP_SHELL_ASSETS = [
   '/',
   '/manifest.webmanifest',
@@ -94,7 +94,7 @@ self.addEventListener('push', (event) => {
 
   const notificationOptions = {
     body: payload.body,
-    icon: '/pwa-192x192.png',
+    icon: payload.icon || '/api/branding/police-logo',
     badge: '/pwa-192x192.png',
     tag: payload.tag || 'bgrs-police-alert',
     renotify: true,

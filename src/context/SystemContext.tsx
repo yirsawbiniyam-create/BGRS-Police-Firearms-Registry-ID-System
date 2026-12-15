@@ -31,6 +31,7 @@ import {
   showLocalSystemNotification,
   syncExistingPushSubscriptionRole,
 } from '../utils/pushNotifications.ts';
+import { applyBrowserTabBranding, renderSquareIconPng } from '../utils/faviconHelper.ts';
 import { 
   DEFAULT_BGRS_FLAG, 
   DEFAULT_ETHIOPIAN_FLAG, 
@@ -1182,7 +1183,8 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (!userRef.current) {
       return { ok: false, permission: pushPermission, message: 'በቅድሚያ ወደ ሲስተሙ ይግቡ፡፡' };
     }
-    const res = await enablePhonePushNotifications(userRef.current);
+    const logoIcon = lastIconPngRef.current || branding.policeLogo;
+    const res = await enablePhonePushNotifications(userRef.current, logoIcon);
     setPushPermission(res.permission);
     const sub = await getActivePushSubscription();
     setIsPushSubscribed(Boolean(sub));
@@ -1196,7 +1198,8 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const sendTestAlert = async () => {
     if (!userRef.current) return { ok: false, sent: 0 };
-    return sendTestPhoneNotification(userRef.current);
+    const logoIcon = lastIconPngRef.current || branding.policeLogo;
+    return sendTestPhoneNotification(userRef.current, logoIcon);
   };
 
   const processIncomingRoleNotifications = (incomingList: RoleNotification[], triggerLiveAlerts = true) => {
@@ -1259,6 +1262,7 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         tag: `bgrs-${newest.id}-${activeUser.role}`,
         targetView: resolvedView,
         recordId: newest.recordId,
+        icon: lastIconPngRef.current || branding.policeLogo,
       });
     }
 
@@ -1405,6 +1409,39 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       localStorage.setItem(STORAGE_KEYS.DEPOT_NOTIFICATIONS, JSON.stringify(depotNotifications));
     } catch {}
   }, [depotNotifications, isHydrated]);
+
+  const lastIconPngRef = useRef<string>('');
+  const lastSyncedServerLogoRef = useRef<string>('');
+
+  // Keep browser tab favicon, apple-touch-icon, page title, and server logo endpoint synced with Admin Police Logo
+  useEffect(() => {
+    let cancelled = false;
+    void applyBrowserTabBranding(branding.policeLogo, branding.commissionNameAm).then((pngDataUrl) => {
+      if (cancelled) return;
+      if (pngDataUrl) {
+        lastIconPngRef.current = pngDataUrl;
+      }
+      if (
+        isHydrated &&
+        branding.policeLogo &&
+        branding.policeLogo !== DEFAULT_POLICE_LOGO &&
+        lastSyncedServerLogoRef.current !== branding.policeLogo
+      ) {
+        lastSyncedServerLogoRef.current = branding.policeLogo;
+        fetch('/api/branding/police-logo', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            value: branding.policeLogo,
+            iconPng: pngDataUrl || undefined,
+          }),
+        }).catch(() => {});
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [branding.policeLogo, branding.commissionNameAm, isHydrated]);
 
   // Save branding on modification (ONLY AFTER HYDRATION)
   useEffect(() => {
@@ -2020,6 +2057,21 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         updatedAt: new Date().toISOString(),
       };
       await setDoc(doc(db, 'system_config', 'branding'), metaDoc, { merge: true });
+
+      if (finalUpdate.policeLogo) {
+        const iconPng = await renderSquareIconPng(finalUpdate.policeLogo, 192).catch(() => null);
+        if (iconPng) lastIconPngRef.current = iconPng;
+        lastSyncedServerLogoRef.current = finalUpdate.policeLogo;
+        fetch('/api/branding/police-logo', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            value: finalUpdate.policeLogo,
+            iconPng: iconPng || undefined,
+          }),
+        }).catch(() => {});
+      }
+
       setFirestoreStatus('synced');
       return true;
     } catch (err) {
@@ -2051,6 +2103,18 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           { merge: true }
         ).catch(() => {});
       }
+
+      const resetIconPng = await renderSquareIconPng(DEFAULT_BRANDING.policeLogo, 192).catch(() => null);
+      if (resetIconPng) lastIconPngRef.current = resetIconPng;
+      lastSyncedServerLogoRef.current = DEFAULT_BRANDING.policeLogo;
+      fetch('/api/branding/police-logo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          value: DEFAULT_BRANDING.policeLogo,
+          iconPng: resetIconPng || undefined,
+        }),
+      }).catch(() => {});
 
       await setDoc(doc(db, 'system_config', 'branding'), {
         commissionNameAm: DEFAULT_BRANDING.commissionNameAm,

@@ -232,6 +232,101 @@ async function startServer() {
   const dispatchedNotificationIds = new Set<string>();
   const sseClients = new Set<{ res: Response; role: string }>();
 
+  interface PoliceLogoCache {
+    value: string;
+    iconPng?: string;
+    version: number;
+    fetchedAt: number;
+  }
+  let serverPoliceLogoMirror: PoliceLogoCache | null = null;
+
+  function parseDataImageUrl(dataUrl: string): { buffer: Buffer; contentType: string } | null {
+    if (!dataUrl || typeof dataUrl !== 'string') return null;
+    const base64Match = dataUrl.match(/^data:(image\/(?:png|jpeg|jpg|webp|gif|svg\+xml));base64,([A-Za-z0-9+/=\s]+)$/i);
+    if (base64Match) {
+      const rawMime = base64Match[1].toLowerCase();
+      const contentType = rawMime === 'image/jpg' ? 'image/jpeg' : rawMime;
+      const cleanB64 = base64Match[2].replace(/\s+/g, '');
+      return { buffer: Buffer.from(cleanB64, 'base64'), contentType };
+    }
+    const utf8SvgMatch = dataUrl.match(/^data:image\/svg\+xml(?:;charset=[^,;]+)?(?:;utf8)?,([\s\S]+)$/i);
+    if (utf8SvgMatch) {
+      try {
+        const decoded = decodeURIComponent(utf8SvgMatch[1]);
+        return { buffer: Buffer.from(decoded, 'utf-8'), contentType: 'image/svg+xml; charset=utf-8' };
+      } catch {
+        return { buffer: Buffer.from(utf8SvgMatch[1], 'utf-8'), contentType: 'image/svg+xml; charset=utf-8' };
+      }
+    }
+    return null;
+  }
+
+  async function loadPoliceLogoFromServer(forceRefresh = false): Promise<{
+    buffer: Buffer;
+    contentType: string;
+    version: number;
+  }> {
+    const now = Date.now();
+    if (!serverPoliceLogoMirror || forceRefresh || now - serverPoliceLogoMirror.fetchedAt > 15000) {
+      try {
+        const [logoSnap, iconSnap] = await Promise.all([
+          getDoc(doc(db, 'system_config', 'asset_policeLogo')),
+          getDoc(doc(db, 'system_config', 'asset_policeLogo_icon192')),
+        ]);
+        const val = logoSnap.exists() ? String(logoSnap.data()?.value || '') : '';
+        const iconPng = iconSnap.exists() ? String(iconSnap.data()?.value || '') : '';
+        if (val || iconPng) {
+          const prevCombined = `${serverPoliceLogoMirror?.iconPng || ''}|${serverPoliceLogoMirror?.value || ''}`;
+          const nextCombined = `${iconPng}|${val}`;
+          const nextVersion =
+            serverPoliceLogoMirror && prevCombined === nextCombined
+              ? serverPoliceLogoMirror.version
+              : now;
+          serverPoliceLogoMirror = {
+            value: val,
+            iconPng: iconPng || undefined,
+            version: nextVersion,
+            fetchedAt: now,
+          };
+        } else if (!serverPoliceLogoMirror) {
+          serverPoliceLogoMirror = { value: '', version: now, fetchedAt: now };
+        } else {
+          serverPoliceLogoMirror.fetchedAt = now;
+        }
+      } catch {
+        if (!serverPoliceLogoMirror) {
+          serverPoliceLogoMirror = { value: '', version: now, fetchedAt: now };
+        }
+      }
+    }
+
+    const preferredSource = serverPoliceLogoMirror?.iconPng || serverPoliceLogoMirror?.value || '';
+    const parsed = parseDataImageUrl(preferredSource);
+    if (parsed) {
+      return { ...parsed, version: serverPoliceLogoMirror?.version || now };
+    }
+
+    const fallbackPaths = [
+      path.resolve(__dirname, isProduction ? 'dist/pwa-192x192.png' : 'public/pwa-192x192.png'),
+      path.resolve(__dirname, 'public/pwa-192x192.png'),
+    ];
+    for (const p of fallbackPaths) {
+      if (fs.existsSync(p)) {
+        return {
+          buffer: fs.readFileSync(p),
+          contentType: 'image/png',
+          version: serverPoliceLogoMirror?.version || 1,
+        };
+      }
+    }
+
+    return {
+      buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#1e3a8a"/></svg>', 'utf-8'),
+      contentType: 'image/svg+xml; charset=utf-8',
+      version: 1,
+    };
+  }
+
   let cachedVapidKeys: { publicKey: string; privateKey: string; subject: string } | null = null;
   let vapidConfigured = false;
 
@@ -372,7 +467,11 @@ async function startServer() {
     let pushFailed = 0;
     try {
       await ensureVapidKeys();
-      const subs = await loadPushSubscriptionsForRoles(cleanNotif.targetRoles);
+      const [subs, logoInfo] = await Promise.all([
+        loadPushSubscriptionsForRoles(cleanNotif.targetRoles),
+        loadPoliceLogoFromServer(),
+      ]);
+      const iconUrl = `/api/branding/police-logo?v=${logoInfo.version}`;
 
       await Promise.all(
         subs.map(async (subRecord) => {
@@ -384,6 +483,7 @@ async function startServer() {
             id: cleanNotif.id,
             title: roleTitle,
             body: roleMessage,
+            icon: iconUrl,
             tag: `bgrs-${cleanNotif.id}-${subRecord.role}`,
             targetView: roleView,
             recordId: cleanNotif.recordId || '',
@@ -417,8 +517,78 @@ async function startServer() {
     return { ok: true, pushSent, pushFailed };
   }
 
-  // Warm up VAPID keys on boot
+  // Warm up VAPID keys and Police Logo on boot
   void ensureVapidKeys();
+  void loadPoliceLogoFromServer(true);
+
+  // Dynamic Police Logo endpoints for Browser Favicon, PWA, and Push Notifications
+  app.get(['/api/branding/police-logo', '/api/branding/police-logo.png'], async (_req: Request, res: Response) => {
+    try {
+      const logo = await loadPoliceLogoFromServer();
+      res.setHeader('Content-Type', logo.contentType);
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+      res.setHeader('X-Logo-Version', String(logo.version));
+      res.send(logo.buffer);
+    } catch (err) {
+      console.warn('Error serving /api/branding/police-logo:', err);
+      res.sendFile(path.resolve(__dirname, 'public/pwa-192x192.png'));
+    }
+  });
+
+  app.post('/api/branding/police-logo', async (req: Request, res: Response) => {
+    try {
+      const rawValue = typeof req.body?.value === 'string' ? req.body.value : '';
+      const rawIconPng = typeof req.body?.iconPng === 'string' ? req.body.iconPng : '';
+
+      if (!rawValue && !rawIconPng) {
+        res.status(400).json({ ok: false, error: 'Police logo data URL is required.' });
+        return;
+      }
+
+      if (rawValue && (rawValue.length > 4 * 1024 * 1024 || !parseDataImageUrl(rawValue))) {
+        res.status(400).json({ ok: false, error: 'Invalid police logo image format or size.' });
+        return;
+      }
+      if (rawIconPng && (rawIconPng.length > 1024 * 1024 || !parseDataImageUrl(rawIconPng))) {
+        res.status(400).json({ ok: false, error: 'Invalid iconPng format or size.' });
+        return;
+      }
+
+      const now = Date.now();
+      serverPoliceLogoMirror = {
+        value: rawValue || serverPoliceLogoMirror?.value || '',
+        iconPng: rawIconPng || undefined,
+        version: now,
+        fetchedAt: now,
+      };
+
+      const writes: Array<Promise<unknown>> = [];
+      if (rawValue) {
+        writes.push(
+          setDoc(
+            doc(db, 'system_config', 'asset_policeLogo'),
+            { value: rawValue, updatedAt: new Date(now).toISOString() },
+            { merge: true }
+          ).catch(() => {})
+        );
+      }
+      if (rawIconPng) {
+        writes.push(
+          setDoc(
+            doc(db, 'system_config', 'asset_policeLogo_icon192'),
+            { value: rawIconPng, updatedAt: new Date(now).toISOString() },
+            { merge: true }
+          ).catch(() => {})
+        );
+      }
+      await Promise.all(writes);
+
+      res.json({ ok: true, version: now, url: `/api/branding/police-logo?v=${now}` });
+    } catch (err) {
+      console.error('Error in POST /api/branding/police-logo:', err);
+      res.status(500).json({ ok: false, error: 'Failed to update police logo.' });
+    }
+  });
 
   // Health check
   app.get('/api/health', (_req: Request, res: Response) => {
@@ -527,7 +697,7 @@ async function startServer() {
   app.post('/api/push/test', async (req: Request, res: Response) => {
     try {
       const { subscription, role, fullName } = req.body || {};
-      const keys = await ensureVapidKeys();
+      const [keys, logoInfo] = await Promise.all([ensureVapidKeys(), loadPoliceLogoFromServer()]);
       const targetRole = ['ADMIN', 'OFFICIAL', 'PRINTER'].includes(String(role))
         ? String(role)
         : 'OFFICIAL';
@@ -536,6 +706,7 @@ async function startServer() {
         id: `test-${Date.now()}`,
         title: '🔔 የሙከራ የስልክ ኖትፊኬሽን (BGRS Police)',
         body: `${fullName ? fullName + ' — ' : ''}ሲስተሙ ባይከፈትም በስልክዎ ላይ በድምፅና በባነር መድረሱን ማረጋገጫ ነው፡፡`,
+        icon: `/api/branding/police-logo?v=${logoInfo.version}`,
         tag: `bgrs-test-${Date.now()}`,
         targetView: targetRole === 'OFFICIAL' ? 'approvals' : targetRole === 'PRINTER' ? 'printQueue' : 'records',
         soundType: targetRole === 'OFFICIAL' ? 'pending_approval' : 'approved',

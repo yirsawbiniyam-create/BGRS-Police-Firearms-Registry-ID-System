@@ -26,6 +26,7 @@ interface NavigationProps {
 export const NotificationBellButton: React.FC<NavigationProps> = ({ onNavigateView }) => {
   const {
     user,
+    branding,
     roleNotifications,
     readNotificationIds,
     unreadNotificationCount,
@@ -119,18 +120,26 @@ export const NotificationBellButton: React.FC<NavigationProps> = ({ onNavigateVi
         <div className="fixed left-3 right-3 top-16 z-50 sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-96 rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-3">
-            <div>
-              <h3 className="text-xs font-black text-slate-900 flex items-center gap-1.5">
-                <Bell className="h-3.5 w-3.5 text-blue-900" />
-                የኖትፊኬሽን እና የድምፅ ማዕከል
-              </h3>
-              <p className="text-[10.5px] text-slate-500 mt-0.5">
-                {user.role === 'OFFICIAL'
-                  ? 'ከአድሚን የሚላኩ የማጽደቂያ መልዕክቶች'
-                  : user.role === 'PRINTER'
-                  ? 'በሃላፊው ጸድቀው ለፕሪንት የደረሱ ሰነዶች'
-                  : 'የሃላፊ ውሳኔ እና የሲስተም ማሳወቂያዎች'}
-              </p>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-blue-900/20 bg-white p-0.5 shadow-2xs">
+                <img
+                  src={branding.policeLogo}
+                  alt="Police Logo"
+                  className="h-full w-full rounded-full object-contain"
+                />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-xs font-black text-slate-900 flex items-center gap-1.5 truncate">
+                  <span>የኖትፊኬሽን እና የድምፅ ማዕከል</span>
+                </h3>
+                <p className="text-[10.5px] text-slate-500 mt-0.5 truncate">
+                  {user.role === 'OFFICIAL'
+                    ? 'ከአድሚን የሚላኩ የማጽደቂያ መልዕክቶች'
+                    : user.role === 'PRINTER'
+                    ? 'በሃላፊው ጸድቀው ለፕሪንት የደረሱ ሰነዶች'
+                    : 'የሃላፊ ውሳኔ እና የሲስተም ማሳወቂያዎች'}
+                </p>
+              </div>
             </div>
             <div className="flex items-center gap-1.5">
               <button
@@ -239,22 +248,29 @@ export const NotificationBellButton: React.FC<NavigationProps> = ({ onNavigateVi
                       isRead ? 'bg-white' : 'bg-amber-50/50'
                     }`}
                   >
-                    <div
-                      className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
-                        notif.soundType === 'approved'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : notif.soundType === 'rejected'
-                          ? 'bg-rose-100 text-rose-800'
-                          : 'bg-amber-100 text-amber-800'
-                      }`}
-                    >
-                      {notif.soundType === 'approved' ? (
-                        <CheckCircle2 className="h-4 w-4" />
-                      ) : notif.soundType === 'rejected' ? (
-                        <AlertTriangle className="h-4 w-4" />
-                      ) : (
-                        <BellRing className="h-4 w-4" />
-                      )}
+                    <div className="relative mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white p-0.5 shadow-2xs">
+                      <img
+                        src={branding.policeLogo}
+                        alt="Police Logo"
+                        className="h-full w-full rounded-full object-contain"
+                      />
+                      <span
+                        className={`absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full border border-white ${
+                          notif.soundType === 'approved'
+                            ? 'bg-emerald-600 text-white'
+                            : notif.soundType === 'rejected'
+                            ? 'bg-rose-600 text-white'
+                            : 'bg-amber-500 text-white'
+                        }`}
+                      >
+                        {notif.soundType === 'approved' ? (
+                          <CheckCircle2 className="h-2.5 w-2.5" />
+                        ) : notif.soundType === 'rejected' ? (
+                          <AlertTriangle className="h-2.5 w-2.5" />
+                        ) : (
+                          <BellRing className="h-2.5 w-2.5" />
+                        )}
+                      </span>
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
@@ -284,7 +300,7 @@ export const NotificationBellButton: React.FC<NavigationProps> = ({ onNavigateVi
 };
 
 export const PhonePushActivationBanner: React.FC = () => {
-  const { user, pushPermission, isPushSubscribed, enablePhonePush, sendTestAlert } = useSystem();
+  const { user, branding, pushPermission, isPushSubscribed, enablePhonePush, sendTestAlert } = useSystem();
   const [dismissed, setDismissed] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -310,8 +326,15 @@ export const PhonePushActivationBanner: React.FC = () => {
     <div className="no-print mb-5 rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50 via-white to-amber-50 p-4 shadow-xs">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-900 text-white shadow-xs">
-            <BellRing className="h-5 w-5" />
+          <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-blue-900/20 bg-white p-0.5 shadow-xs">
+            <img
+              src={branding.policeLogo}
+              alt="Police Logo"
+              className="h-full w-full rounded-full object-contain"
+            />
+            <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-blue-900 text-white border border-white">
+              <BellRing className="h-2.5 w-2.5" />
+            </span>
           </div>
           <div>
             <h3 className="text-xs sm:text-sm font-black text-slate-900">
@@ -368,7 +391,7 @@ export const PhonePushActivationBanner: React.FC = () => {
 };
 
 export const LiveNotificationToast: React.FC<NavigationProps> = ({ onNavigateView }) => {
-  const { lastIncomingToast, dismissIncomingToast, markNotificationRead, user } = useSystem();
+  const { lastIncomingToast, dismissIncomingToast, markNotificationRead, user, branding } = useSystem();
 
   useEffect(() => {
     if (!lastIncomingToast) return;
@@ -393,12 +416,25 @@ export const LiveNotificationToast: React.FC<NavigationProps> = ({ onNavigateVie
   return (
     <div className="no-print fixed top-16 right-4 z-50 w-[calc(100%-2rem)] max-w-sm rounded-2xl border-2 bg-white p-4 shadow-2xl transition-all duration-300 border-blue-900">
       <div className="flex items-start gap-3">
-        <div
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white ${
-            isApproved ? 'bg-emerald-700' : isRejected ? 'bg-rose-700' : 'bg-amber-600'
-          }`}
-        >
-          <BellRing className="h-5 w-5 animate-pulse" />
+        <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-blue-900/20 bg-white p-0.5 shadow-xs">
+          <img
+            src={branding.policeLogo}
+            alt="Police Logo"
+            className="h-full w-full rounded-full object-contain"
+          />
+          <span
+            className={`absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white text-white ${
+              isApproved ? 'bg-emerald-700' : isRejected ? 'bg-rose-700' : 'bg-amber-600'
+            }`}
+          >
+            {isApproved ? (
+              <CheckCircle2 className="h-3 w-3" />
+            ) : isRejected ? (
+              <AlertTriangle className="h-3 w-3" />
+            ) : (
+              <BellRing className="h-3 w-3 animate-pulse" />
+            )}
+          </span>
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">

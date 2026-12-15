@@ -17,7 +17,7 @@ interface PrintQueueViewProps {
 }
 
 export const PrintQueueView: React.FC<PrintQueueViewProps> = ({ onSelectRecord }) => {
-  const { records, user, refreshFromFirestore } = useSystem();
+  const { records, user, branding, refreshFromFirestore } = useSystem();
   const [activeTab, setActiveTab] = useState<'pending' | 'printed'>('pending');
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -62,8 +62,15 @@ export const PrintQueueView: React.FC<PrintQueueViewProps> = ({ onSelectRecord }
       {/* Header Banner */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
         <div className="flex items-start gap-3.5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-900 text-white shadow-xs">
-            <Printer className="h-6 w-6" />
+          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-blue-900/20 bg-white p-0.5 shadow-xs">
+            <img
+              src={branding.policeLogo}
+              alt="Police Commission Logo"
+              className="h-full w-full rounded-full object-contain"
+            />
+            <span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-blue-900 text-white border border-white">
+              <Printer className="h-2.5 w-2.5" />
+            </span>
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
