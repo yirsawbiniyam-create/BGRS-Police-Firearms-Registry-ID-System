@@ -17,13 +17,18 @@ import {
   Warehouse,
   Printer
 } from 'lucide-react';
+import { NotificationBellButton } from './NotificationCenter.tsx';
 
 interface NavbarProps {
   currentView: string;
   onNavigate: (view: 'dashboard' | 'printQueue' | 'newRegistration' | 'records' | 'approvals' | 'depotBridge' | 'settings' | 'documentation') => void;
+  onNotificationNavigate?: (
+    view: 'approvals' | 'printQueue' | 'records' | 'viewIdCard' | 'viewCertificate',
+    recordId?: string
+  ) => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
+export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate, onNotificationNavigate }) => {
   const { user, logout, branding, records, depotDispatches } = useSystem();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
 
@@ -124,8 +129,22 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
           })}
         </nav>
 
-        {/* User Role Badge & Logout */}
-        <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+        {/* User Role Badge, Notification Bell & Logout */}
+        <div className="hidden lg:flex items-center gap-2 shrink-0">
+          <NotificationBellButton
+            onNavigateView={(targetView, recordId) => {
+              if (onNotificationNavigate) {
+                onNotificationNavigate(targetView, recordId);
+              } else if (
+                targetView === 'approvals' ||
+                targetView === 'printQueue' ||
+                targetView === 'records'
+              ) {
+                onNavigate(targetView);
+              }
+            }}
+          />
+
           <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 py-1.5 px-3">
             <div className={`h-2 w-2 rounded-full ${isPrinter ? 'bg-indigo-600' : isOfficial ? 'bg-emerald-600' : 'bg-blue-700'}`}></div>
             <div className="flex flex-col text-right">
@@ -151,13 +170,28 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
           </button>
         </div>
 
-        {/* Mobile Menu Toggle */}
-        <button
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="rounded-xl border border-slate-300 bg-white p-2 text-slate-700 hover:bg-slate-50 lg:hidden cursor-pointer"
-        >
-          {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        {/* Mobile Notification Bell & Menu Toggle */}
+        <div className="flex items-center gap-2 lg:hidden">
+          <NotificationBellButton
+            onNavigateView={(targetView, recordId) => {
+              if (onNotificationNavigate) {
+                onNotificationNavigate(targetView, recordId);
+              } else if (
+                targetView === 'approvals' ||
+                targetView === 'printQueue' ||
+                targetView === 'records'
+              ) {
+                onNavigate(targetView);
+              }
+            }}
+          />
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="rounded-xl border border-slate-300 bg-white p-2 text-slate-700 hover:bg-slate-50 cursor-pointer"
+          >
+            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
 
       {/* Mobile Drawer */}

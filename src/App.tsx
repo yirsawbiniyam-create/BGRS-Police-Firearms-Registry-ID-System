@@ -14,6 +14,8 @@ import { IdCardView } from './components/IdCardView.tsx';
 import { CertificateView } from './components/CertificateView.tsx';
 import { PublicVerificationView } from './components/PublicVerificationView.tsx';
 import { SystemDocumentation } from './components/SystemDocumentation.tsx';
+import { LiveNotificationToast, PhonePushActivationBanner } from './components/NotificationCenter.tsx';
+import { OfflineIndicator } from './components/PWAInstallButton.tsx';
 import { ArrowLeft, IdCard, FileText, Printer, CheckCircle } from 'lucide-react';
 
 type AppView = 
@@ -37,8 +39,65 @@ const MainApp: React.FC = () => {
   const [activeDepotDispatch, setActiveDepotDispatch] = useState<DepotDispatch | null>(null);
   const [registrationConfirmation, setRegistrationConfirmation] = useState<string | null>(null);
 
+  const navigateFromNotification = (
+    targetView: 'approvals' | 'printQueue' | 'records' | 'viewIdCard' | 'viewCertificate',
+    recordId?: string
+  ) => {
+    if (!user) return;
+    setRegistrationConfirmation(null);
+    setActiveDepotDispatch(null);
+
+    if (user.role === 'PRINTER') {
+      if ((targetView === 'viewIdCard' || targetView === 'viewCertificate') && recordId) {
+        const rec = records.find((r) => r.id === recordId) || null;
+        if (rec && rec.status === 'የጸደቀ' && !rec.isSurrendered && new Date(rec.expiryDate) >= new Date()) {
+          setActiveRecord(rec);
+          setCurrentView(targetView);
+          return;
+        }
+      }
+      setActiveRecord(null);
+      setCurrentView('printQueue');
+      return;
+    }
+
+    if ((targetView === 'viewIdCard' || targetView === 'viewCertificate') && recordId) {
+      const rec = records.find((r) => r.id === recordId) || null;
+      if (rec) {
+        setActiveRecord(rec);
+        setCurrentView(targetView);
+        return;
+      }
+    }
+
+    if (targetView === 'approvals' || targetView === 'records' || targetView === 'printQueue') {
+      setActiveRecord(null);
+      setCurrentView(targetView);
+    }
+  };
+
   useEffect(() => {
     if (!user) return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const urlView = params.get('view');
+      const urlRecordId = params.get('recordId') || undefined;
+      if (
+        urlView === 'approvals' ||
+        urlView === 'printQueue' ||
+        urlView === 'records' ||
+        urlView === 'viewIdCard' ||
+        urlView === 'viewCertificate'
+      ) {
+        navigateFromNotification(urlView, urlRecordId);
+        params.delete('view');
+        params.delete('recordId');
+        const cleaned = params.toString();
+        window.history.replaceState({}, '', window.location.pathname + (cleaned ? `?${cleaned}` : ''));
+        return;
+      }
+    } catch {}
+
     if (user.role === 'PRINTER') {
       setCurrentView('printQueue');
       setActiveRecord(null);
@@ -47,6 +106,27 @@ const MainApp: React.FC = () => {
       setCurrentView('dashboard');
     }
   }, [user?.username, user?.role]);
+
+  // Handle Service Worker notification clicks while app is already open or minimized
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    const handleSwClick = (event: MessageEvent) => {
+      if (event.data?.type === 'NOTIFICATION_CLICK' && event.data?.payload) {
+        const { targetView, recordId } = event.data.payload;
+        if (
+          targetView === 'approvals' ||
+          targetView === 'printQueue' ||
+          targetView === 'records' ||
+          targetView === 'viewIdCard' ||
+          targetView === 'viewCertificate'
+        ) {
+          navigateFromNotification(targetView, recordId);
+        }
+      }
+    };
+    navigator.serviceWorker.addEventListener('message', handleSwClick);
+    return () => navigator.serviceWorker.removeEventListener('message', handleSwClick);
+  }, [user?.username, user?.role, records]);
   const [verifyIdParam] = useState<string | null>(() => {
     try {
       return new URLSearchParams(window.location.search).get('verify');
@@ -161,11 +241,17 @@ const MainApp: React.FC = () => {
             setActiveRecord(null);
             setActiveDepotDispatch(null);
           }}
+          onNotificationNavigate={navigateFromNotification}
         />
       </div>
 
+      {/* Live Real-Time Toast & Offline Indicator */}
+      <LiveNotificationToast onNavigateView={navigateFromNotification} />
+      <OfflineIndicator />
+
       {/* Main Container */}
       <main className="flex-1 px-4 py-6 md:px-8 max-w-7xl mx-auto w-full">
+        <PhonePushActivationBanner />
         {registrationConfirmation && (effectiveView === 'viewIdCard' || effectiveView === 'viewCertificate') && (
           <div className="no-print mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-4 text-xs font-bold text-emerald-950 shadow-sm">
             <div className="flex items-center gap-2.5">

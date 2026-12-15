@@ -10,8 +10,27 @@ import {
   DepotDispatch,
   DepotNotification,
   DepotNotificationEventType,
-  DepotIntegrationConfig
+  DepotIntegrationConfig,
+  RoleNotification,
+  RoleNotificationSoundType
 } from '../types/index.ts';
+import {
+  initGlobalAudioUnlock,
+  isSoundAlertEnabled,
+  playRoleNotificationSound,
+  setSoundAlertEnabled,
+} from '../utils/notificationSound.ts';
+import {
+  PushSupportState,
+  disablePhonePushNotifications,
+  enablePhonePushNotifications,
+  getActivePushSubscription,
+  getBrowserNotificationPermission,
+  registerNotificationServiceWorker,
+  sendTestPhoneNotification,
+  showLocalSystemNotification,
+  syncExistingPushSubscriptionRole,
+} from '../utils/pushNotifications.ts';
 import { 
   DEFAULT_BGRS_FLAG, 
   DEFAULT_ETHIOPIAN_FLAG, 
@@ -96,6 +115,21 @@ interface SystemContextType {
     formData: Omit<FirearmRegistration, 'id' | 'idCardNumber' | 'certNumber' | 'createdAt' | 'updatedAt' | 'status'>
   ) => Promise<FirearmRegistration>;
   markDepotRecordPrinted: (recordId: string, docType: 'idCard' | 'certificate') => Promise<void>;
+  // Real-time & Background Phone Push Notifications
+  roleNotifications: RoleNotification[];
+  readNotificationIds: string[];
+  unreadNotificationCount: number;
+  lastIncomingToast: RoleNotification | null;
+  dismissIncomingToast: () => void;
+  markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: () => void;
+  soundEnabled: boolean;
+  setSoundEnabled: (enabled: boolean) => void;
+  pushPermission: PushSupportState;
+  isPushSubscribed: boolean;
+  enablePhonePush: () => Promise<{ ok: boolean; permission: PushSupportState; message: string }>;
+  disablePhonePush: () => Promise<void>;
+  sendTestAlert: () => Promise<{ ok: boolean; sent: number }>;
 }
 
 const STORAGE_KEYS = {
@@ -407,6 +441,25 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   });
 
   const autoProcessedPoliceIdsRef = useRef<Set<string>>(new Set());
+
+  // Role Notification, Sound & Background Phone Push State
+  const [roleNotifications, setRoleNotifications] = useState<RoleNotification[]>([]);
+  const [readNotificationIds, setReadNotificationIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('bgrs_read_role_notif_ids_v1');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [lastIncomingToast, setLastIncomingToast] = useState<RoleNotification | null>(null);
+  const [soundEnabled, setSoundEnabledState] = useState<boolean>(() => isSoundAlertEnabled());
+  const [pushPermission, setPushPermission] = useState<PushSupportState>(() => getBrowserNotificationPermission());
+  const [isPushSubscribed, setIsPushSubscribed] = useState<boolean>(false);
+
+  const seenNotificationIdsRef = useRef<Set<string>>(new Set());
+  const roleNotifsInitializedRef = useRef<boolean>(false);
+  const roleNotifsMountTimeRef = useRef<number>(Date.now());
 
   // Track locally created/edited records waiting for Firestore server confirmation
   // so onSnapshot never overwrites or drops new registrations while offline or syncing
@@ -1069,6 +1122,273 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (unsubNotifications) unsubNotifications();
     };
   }, []);
+
+  // Initialize Service Worker, Global Audio Unlock, and Push Subscription Status
+  useEffect(() => {
+    initGlobalAudioUnlock();
+    void registerNotificationServiceWorker().then(async () => {
+      setPushPermission(getBrowserNotificationPermission());
+      const sub = await getActivePushSubscription();
+      setIsPushSubscribed(Boolean(sub));
+    });
+  }, []);
+
+  // Sync device push subscription role whenever authenticated user changes
+  useEffect(() => {
+    if (!user) return;
+    void (async () => {
+      setPushPermission(getBrowserNotificationPermission());
+      const sub = await getActivePushSubscription();
+      setIsPushSubscribed(Boolean(sub));
+      if (sub && getBrowserNotificationPermission() === 'granted') {
+        await syncExistingPushSubscriptionRole(user);
+      }
+    })();
+  }, [user?.username, user?.role]);
+
+  const setSoundEnabled = (enabled: boolean) => {
+    setSoundEnabledState(enabled);
+    setSoundAlertEnabled(enabled);
+  };
+
+  const markNotificationRead = (id: string) => {
+    setReadNotificationIds((prev) => {
+      if (prev.includes(id)) return prev;
+      const next = [id, ...prev].slice(0, 200);
+      try {
+        localStorage.setItem('bgrs_read_role_notif_ids_v1', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const markAllNotificationsRead = () => {
+    const activeRole = userRef.current?.role;
+    const relevantIds = roleNotifications
+      .filter((n) => !activeRole || n.targetRoles.includes(activeRole))
+      .map((n) => n.id);
+    setReadNotificationIds((prev) => {
+      const merged = Array.from(new Set([...relevantIds, ...prev])).slice(0, 250);
+      try {
+        localStorage.setItem('bgrs_read_role_notif_ids_v1', JSON.stringify(merged));
+      } catch {}
+      return merged;
+    });
+  };
+
+  const dismissIncomingToast = () => setLastIncomingToast(null);
+
+  const enablePhonePush = async () => {
+    if (!userRef.current) {
+      return { ok: false, permission: pushPermission, message: 'በቅድሚያ ወደ ሲስተሙ ይግቡ፡፡' };
+    }
+    const res = await enablePhonePushNotifications(userRef.current);
+    setPushPermission(res.permission);
+    const sub = await getActivePushSubscription();
+    setIsPushSubscribed(Boolean(sub));
+    return res;
+  };
+
+  const disablePhonePush = async () => {
+    await disablePhonePushNotifications();
+    setIsPushSubscribed(false);
+  };
+
+  const sendTestAlert = async () => {
+    if (!userRef.current) return { ok: false, sent: 0 };
+    return sendTestPhoneNotification(userRef.current);
+  };
+
+  const processIncomingRoleNotifications = (incomingList: RoleNotification[], triggerLiveAlerts = true) => {
+    const activeUser = userRef.current;
+    const sorted = [...incomingList].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+
+    setRoleNotifications((prev) => {
+      const map = new Map<string, RoleNotification>();
+      prev.forEach((n) => map.set(n.id, n));
+      sorted.forEach((n) => map.set(n.id, n));
+      return Array.from(map.values())
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+        .slice(0, 80);
+    });
+
+    if (!activeUser) return;
+
+    const myAlerts = sorted.filter((n) => Array.isArray(n.targetRoles) && n.targetRoles.includes(activeUser.role));
+
+    if (!roleNotifsInitializedRef.current) {
+      roleNotifsInitializedRef.current = true;
+      myAlerts.forEach((n) => {
+        const createdMs = new Date(n.createdAt).getTime();
+        // Mark notifications older than 20s before mount as already seen so page reload doesn't replay old sounds
+        if (createdMs < roleNotifsMountTimeRef.current - 20000) {
+          seenNotificationIdsRef.current.add(n.id);
+        }
+      });
+    }
+
+    const brandNew = myAlerts.filter((n) => !seenNotificationIdsRef.current.has(n.id));
+    if (brandNew.length === 0) return;
+
+    brandNew.forEach((n) => seenNotificationIdsRef.current.add(n.id));
+
+    if (!triggerLiveAlerts) return;
+
+    // Show toast + sound + local notification for the newest alert (skip alerts emitted by our own exact session action unless needed)
+    const newest = brandNew[0];
+    const resolvedTitle = newest.roleTitles?.[activeUser.role] || newest.titleAm;
+    const resolvedMessage = newest.roleMessages?.[activeUser.role] || newest.messageAm;
+    const resolvedView = newest.roleViews?.[activeUser.role] || newest.targetView;
+
+    setLastIncomingToast({
+      ...newest,
+      titleAm: resolvedTitle,
+      messageAm: resolvedMessage,
+      targetView: resolvedView,
+    });
+
+    void playRoleNotificationSound(newest.soundType);
+
+    // Show OS / Phone notification if permission granted and tab is backgrounded (or no push SW intercepted it)
+    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+      void showLocalSystemNotification({
+        title: resolvedTitle,
+        body: resolvedMessage,
+        tag: `bgrs-${newest.id}-${activeUser.role}`,
+        targetView: resolvedView,
+        recordId: newest.recordId,
+      });
+    }
+
+    // Refresh records automatically so Official / Printer / Admin see the new data immediately
+    void refreshFromFirestore();
+  };
+
+  // Real-time Firestore + SSE listener for Role Notifications
+  useEffect(() => {
+    let unsubRoleNotifs: (() => void) | null = null;
+    let eventSource: EventSource | null = null;
+
+    try {
+      unsubRoleNotifs = onSnapshot(
+        collection(db, 'role_notifications'),
+        (snapshot) => {
+          const list: RoleNotification[] = [];
+          snapshot.forEach((d) => {
+            const data = d.data() as RoleNotification;
+            if (data?.id) list.push(data);
+          });
+          processIncomingRoleNotifications(list, !snapshot.metadata.fromCache || list.length > 0);
+        },
+        (err) => {
+          console.warn('Role notifications Firestore listener notice:', err);
+        }
+      );
+    } catch (err) {
+      console.warn('Role notifications Firestore setup notice:', err);
+    }
+
+    if (user) {
+      // Pull existing notifications via API fallback
+      fetch(`/api/notifications?role=${encodeURIComponent(user.role)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (Array.isArray(data?.notifications)) {
+            processIncomingRoleNotifications(data.notifications, false);
+          }
+        })
+        .catch(() => {});
+
+      // Live Server-Sent Events stream for instant delivery even if Firestore long-polling lags
+      try {
+        eventSource = new EventSource(`/api/notifications/stream?role=${encodeURIComponent(user.role)}`);
+        eventSource.addEventListener('role_notification', (ev: MessageEvent) => {
+          try {
+            const notif = JSON.parse(ev.data) as RoleNotification;
+            if (notif?.id) {
+              processIncomingRoleNotifications([notif], true);
+            }
+          } catch {}
+        });
+      } catch {}
+    }
+
+    // Also listen for Service Worker push messages when app is open
+    const handleSwMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'PUSH_NOTIFICATION_RECEIVED' && event.data?.payload) {
+        const p = event.data.payload;
+        if (p.soundType) {
+          void playRoleNotificationSound(p.soundType);
+        }
+        void refreshFromFirestore();
+      }
+    };
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', handleSwMessage);
+    }
+
+    return () => {
+      if (unsubRoleNotifs) unsubRoleNotifs();
+      if (eventSource) eventSource.close();
+      if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+        navigator.serviceWorker.removeEventListener('message', handleSwMessage);
+      }
+    };
+  }, [user?.username, user?.role]);
+
+  // Helper to emit a real-time + background phone push notification for target roles
+  const emitRoleNotification = async (params: {
+    id?: string;
+    targetRoles: UserRole[];
+    roleTitles?: Partial<Record<UserRole, string>>;
+    roleMessages?: Partial<Record<UserRole, string>>;
+    roleViews?: Partial<Record<UserRole, RoleNotification['targetView']>>;
+    recordId?: string;
+    idCardNumber?: string;
+    fullName?: string;
+    serialNumber?: string;
+    firearmType?: string;
+    titleAm: string;
+    messageAm: string;
+    targetView: RoleNotification['targetView'];
+    soundType: RoleNotificationSoundType;
+  }) => {
+    const now = new Date().toISOString();
+    const notif: RoleNotification = {
+      id: params.id || `rnotif-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+      targetRoles: params.targetRoles,
+      roleTitles: params.roleTitles,
+      roleMessages: params.roleMessages,
+      roleViews: params.roleViews,
+      recordId: params.recordId,
+      idCardNumber: params.idCardNumber,
+      fullName: params.fullName,
+      serialNumber: params.serialNumber,
+      firearmType: params.firearmType,
+      titleAm: params.titleAm,
+      messageAm: params.messageAm,
+      actorName: userRef.current?.fullName,
+      actorRole: userRef.current?.role,
+      targetView: params.targetView,
+      soundType: params.soundType,
+      createdAt: now,
+    };
+
+    // Prevent the emitting sender from getting duplicate sound on their own screen
+    seenNotificationIdsRef.current.add(notif.id);
+
+    setRoleNotifications((prev) => [notif, ...prev.filter((n) => n.id !== notif.id)].slice(0, 80));
+
+    // Persist to Firestore + trigger server Web Push + SSE
+    void writeDocNonBlocking(doc(db, 'role_notifications', notif.id), notif, { merge: true }, 1500);
+    fetch('/api/notifications/emit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(notif),
+    }).catch(() => {});
+  };
 
   useEffect(() => {
     if (!isHydrated) return;
@@ -1946,6 +2266,21 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     // Dual-path persistence (Firestore SDK + /api/records server relay)
     await persistRecordToCloud(newRecord);
 
+    // Notify Official / Approver (sound + in-app + background phone push even when app is closed)
+    void emitRoleNotification({
+      id: `rnotif-submit-${newRecord.id}`,
+      targetRoles: ['OFFICIAL'],
+      recordId: newRecord.id,
+      idCardNumber: newRecord.idCardNumber,
+      fullName: newRecord.fullName,
+      serialNumber: newRecord.serialNumber,
+      firearmType: newRecord.firearmType,
+      titleAm: '🔔 አዲስ የማጽደቂያ ሰነድ ከአድሚን ደርሷል!',
+      messageAm: `የ${newRecord.fullName} (${newRecord.firearmType} • ንምራ፡ ${newRecord.serialNumber}) ምዝገባ በ${newRecord.registrarName} ተመዝግቦ ለማጽደቅ ቀርቧል፡፡`,
+      targetView: 'approvals',
+      soundType: 'pending_approval',
+    });
+
     return newRecord;
   };
 
@@ -2202,6 +2537,28 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       acknowledgedBy: user?.fullName || 'የመሳሪያ መታወቂያ ሲስተም',
     });
 
+    void emitRoleNotification({
+      id: `rnotif-police-ready-${finalRecord.id}`,
+      targetRoles: ['PRINTER', 'ADMIN'],
+      roleTitles: {
+        PRINTER: '🖨️ ለፕሪንት የተዘጋጀ የፖሊስ ሰነድ ደርሷል!',
+        ADMIN: '✅ የፖሊስ መሳሪያ ምዝገባ ለፕሪንት ዝግጁ ሆኗል',
+      },
+      roleViews: {
+        PRINTER: 'printQueue',
+        ADMIN: 'records',
+      },
+      recordId: finalRecord.id,
+      idCardNumber: finalRecord.idCardNumber,
+      fullName: finalRecord.fullName,
+      serialNumber: finalRecord.serialNumber,
+      firearmType: finalRecord.firearmType,
+      titleAm: '🖨️ ለፕሪንት የተዘጋጀ የፖሊስ ሰነድ ደርሷል!',
+      messageAm: `የፖሊስ አባል ${finalRecord.fullName} (${finalRecord.idCardNumber} • ንምራ፡ ${finalRecord.serialNumber}) ሰነድ ለፕሪንት ዝግጁ ነው፡፡`,
+      targetView: 'printQueue',
+      soundType: 'approved',
+    });
+
     return finalRecord;
   };
 
@@ -2436,6 +2793,35 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }).catch(() => {});
       }
     }
+
+    // Notify BOTH Print Operator AND Admin via sound, in-app alert, and background phone push
+    if (targetRecord) {
+      void emitRoleNotification({
+        id: `rnotif-approved-${targetRecord.id}-${Date.now()}`,
+        targetRoles: ['PRINTER', 'ADMIN'],
+        roleTitles: {
+          PRINTER: '🖨️ ለፕሪንት የተዘጋጀ ሰነድ በሃላፊው ጸድቋል!',
+          ADMIN: '✅ ምዝገባ በሃላፊው ጸድቋል!',
+        },
+        roleMessages: {
+          PRINTER: `የ${targetRecord.fullName} (${targetRecord.idCardNumber} • ንምራ፡ ${targetRecord.serialNumber}) መታወቂያ እና ሰርቲፊኬት በ${resolvedApproverName} ጸድቋል፤ ፕሪንት ያድርጉ፡፡`,
+          ADMIN: `የ${targetRecord.fullName} (${targetRecord.idCardNumber} • ንምራ፡ ${targetRecord.serialNumber}) የጦር መሳሪያ ምዝገባ በ${resolvedApproverName} በይፋ ጸድቆ ለፕሪንት ክፍል ደርሷል፡፡`,
+        },
+        roleViews: {
+          PRINTER: 'printQueue',
+          ADMIN: 'records',
+        },
+        recordId: targetRecord.id,
+        idCardNumber: targetRecord.idCardNumber,
+        fullName: targetRecord.fullName,
+        serialNumber: targetRecord.serialNumber,
+        firearmType: targetRecord.firearmType,
+        titleAm: '✅ ምዝገባ በሃላፊው ጸድቋል!',
+        messageAm: `የ${targetRecord.fullName} (${targetRecord.idCardNumber}) ሰነድ በ${resolvedApproverName} ጸድቋል፡፡`,
+        targetView: 'printQueue',
+        soundType: 'approved',
+      });
+    }
   };
 
   const rejectRegistration = async (id: string, reason: string): Promise<void> => {
@@ -2500,6 +2886,22 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           acknowledgedBy: user?.fullName || 'የስራ ሂደት ሃላፊ',
         }).catch(() => {});
       }
+    }
+
+    if (targetRecord) {
+      void emitRoleNotification({
+        id: `rnotif-rejected-${targetRecord.id}-${Date.now()}`,
+        targetRoles: ['ADMIN'],
+        recordId: targetRecord.id,
+        idCardNumber: targetRecord.idCardNumber,
+        fullName: targetRecord.fullName,
+        serialNumber: targetRecord.serialNumber,
+        firearmType: targetRecord.firearmType,
+        titleAm: '⚠️ ሰነድ በሃላፊው ተመልሷል',
+        messageAm: `የ${targetRecord.fullName} (${targetRecord.idCardNumber}) ሰነድ አልጸደቀም። ምክንያት፡ ${reason}`,
+        targetView: 'records',
+        soundType: 'rejected',
+      });
     }
   };
 
@@ -2938,6 +3340,26 @@ export const SystemProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         acknowledgePoliceDispatch,
         completeNonPoliceDispatchRegistration,
         markDepotRecordPrinted,
+        roleNotifications: roleNotifications.filter(
+          (n) => !user || n.targetRoles.includes(user.role)
+        ),
+        readNotificationIds,
+        unreadNotificationCount: roleNotifications.filter(
+          (n) =>
+            (!user || n.targetRoles.includes(user.role)) &&
+            !readNotificationIds.includes(n.id)
+        ).length,
+        lastIncomingToast,
+        dismissIncomingToast,
+        markNotificationRead,
+        markAllNotificationsRead,
+        soundEnabled,
+        setSoundEnabled,
+        pushPermission,
+        isPushSubscribed,
+        enablePhonePush,
+        disablePhonePush,
+        sendTestAlert,
       }}
     >
       {children}

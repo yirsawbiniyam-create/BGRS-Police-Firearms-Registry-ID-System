@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <radialGradient id="goldGrad" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="50%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </radialGradient>
+    <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1d4ed8"/>
+      <stop offset="100%" stop-color="#172554"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bgGrad)"/>
+  <circle cx="256" cy="256" r="196" fill="#0f172a" stroke="url(#goldGrad)" stroke-width="14"/>
+  <circle cx="256" cy="256" r="176" fill="none" stroke="#f59e0b" stroke-width="3" stroke-dasharray="10,7"/>
+  <path d="M256,104 C340,104 380,140 380,224 C380,340 256,404 256,404 C256,404 132,340 132,224 C132,140 172,104 256,104 Z" fill="url(#shieldGrad)" stroke="#fbbf24" stroke-width="8"/>
+  <line x1="184" y1="322" x2="328" y2="178" stroke="#fef08a" stroke-width="10" stroke-linecap="round"/>
+  <line x1="328" y1="322" x2="184" y2="178" stroke="#fef08a" stroke-width="10" stroke-linecap="round"/>
+  <line x1="256" y1="146" x2="256" y2="322" stroke="#fde68a" stroke-width="8" stroke-linecap="round"/>
+  <line x1="192" y1="194" x2="320" y2="194" stroke="#fde68a" stroke-width="8" stroke-linecap="round"/>
+  <polygon points="256,222 266,246 292,246 271,262 279,288 256,272 233,288 241,262 220,246 246,246" fill="#ffffff"/>
+</svg>

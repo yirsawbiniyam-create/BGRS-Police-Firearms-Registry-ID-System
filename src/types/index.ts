@@ -297,3 +297,27 @@ export interface MonthlyStats {
   expiredCount: number;
   totalBullets: number;
 }
+
+export type RoleNotificationSoundType = 'pending_approval' | 'approved' | 'rejected';
+
+export interface RoleNotification {
+  id: string;
+  targetRoles: UserRole[];
+  roleTitles?: Partial<Record<UserRole, string>>;
+  roleMessages?: Partial<Record<UserRole, string>>;
+  roleViews?: Partial<Record<UserRole, 'approvals' | 'printQueue' | 'records' | 'viewIdCard' | 'viewCertificate'>>;
+  recordId?: string;
+  idCardNumber?: string;
+  fullName?: string;
+  serialNumber?: string;
+  firearmType?: string;
+  titleAm: string;
+  messageAm: string;
+  actorName?: string;
+  actorRole?: UserRole;
+  targetView: 'approvals' | 'printQueue' | 'records' | 'viewIdCard' | 'viewCertificate';
+  soundType: RoleNotificationSoundType;
+  readByRoles?: UserRole[];
+  createdAt: string;
+}
+

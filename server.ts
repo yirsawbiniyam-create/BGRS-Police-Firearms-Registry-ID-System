@@ -2,7 +2,13 @@ import express from 'express';
 import type { Request, Response } from 'express';
 import fs from 'fs';
 import path from 'path';
+import crypto from 'crypto';
 import { fileURLToPath } from 'url';
+import { createRequire } from 'module';
+import type * as WebPushType from 'web-push';
+
+const require = createRequire(import.meta.url);
+const webPush = require('web-push') as typeof WebPushType;
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
   initializeFirestore,
@@ -185,6 +191,235 @@ async function startServer() {
     return rec;
   };
 
+  // In-memory mirrors for push subscriptions & role notifications
+  interface StoredPushSubscription {
+    id: string;
+    endpoint: string;
+    subscription: {
+      endpoint: string;
+      expirationTime?: number | null;
+      keys: { p256dh: string; auth: string };
+    };
+    role: 'ADMIN' | 'OFFICIAL' | 'PRINTER';
+    username: string;
+    fullName: string;
+    deviceLabel: string;
+    updatedAt: string;
+  }
+
+  interface RoleNotificationPayload {
+    id: string;
+    targetRoles: Array<'ADMIN' | 'OFFICIAL' | 'PRINTER'>;
+    roleTitles?: Record<string, string>;
+    roleMessages?: Record<string, string>;
+    roleViews?: Record<string, string>;
+    recordId?: string;
+    idCardNumber?: string;
+    fullName?: string;
+    serialNumber?: string;
+    firearmType?: string;
+    titleAm: string;
+    messageAm: string;
+    actorName?: string;
+    actorRole?: string;
+    targetView: string;
+    soundType: 'pending_approval' | 'approved' | 'rejected';
+    createdAt: string;
+  }
+
+  const pushSubscriptionsMirror = new Map<string, StoredPushSubscription>();
+  const roleNotificationsMirror = new Map<string, RoleNotificationPayload>();
+  const dispatchedNotificationIds = new Set<string>();
+  const sseClients = new Set<{ res: Response; role: string }>();
+
+  let cachedVapidKeys: { publicKey: string; privateKey: string; subject: string } | null = null;
+  let vapidConfigured = false;
+
+  const getVapidSubject = () => {
+    const raw = (process.env.VAPID_SUBJECT || '').trim();
+    if (raw.startsWith('mailto:') || raw.startsWith('https://')) return raw;
+    return 'mailto:admin@bgrs-police.gov.et';
+  };
+
+  async function ensureVapidKeys() {
+    if (cachedVapidKeys && vapidConfigured) return cachedVapidKeys;
+
+    const envPub = (process.env.VAPID_PUBLIC_KEY || '').trim();
+    const envPriv = (process.env.VAPID_PRIVATE_KEY || '').trim();
+    const subject = getVapidSubject();
+
+    if (envPub && envPriv) {
+      cachedVapidKeys = { publicKey: envPub, privateKey: envPriv, subject };
+      webPush.setVapidDetails(subject, envPub, envPriv);
+      vapidConfigured = true;
+      return cachedVapidKeys;
+    }
+
+    try {
+      const snap = await getDoc(doc(db, 'system_config', 'web_push_vapid'));
+      if (snap.exists()) {
+        const data = snap.data() as { publicKey?: string; privateKey?: string };
+        if (data?.publicKey && data?.privateKey) {
+          cachedVapidKeys = { publicKey: data.publicKey, privateKey: data.privateKey, subject };
+          webPush.setVapidDetails(subject, data.publicKey, data.privateKey);
+          vapidConfigured = true;
+          return cachedVapidKeys;
+        }
+      }
+    } catch (err) {
+      console.warn('Could not read VAPID keys from Firestore:', err);
+    }
+
+    const generated = webPush.generateVAPIDKeys();
+    cachedVapidKeys = { publicKey: generated.publicKey, privateKey: generated.privateKey, subject };
+    webPush.setVapidDetails(subject, generated.publicKey, generated.privateKey);
+    vapidConfigured = true;
+
+    try {
+      await setDoc(
+        doc(db, 'system_config', 'web_push_vapid'),
+        {
+          publicKey: generated.publicKey,
+          privateKey: generated.privateKey,
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
+    } catch (err) {
+      console.warn('Could not persist generated VAPID keys to Firestore:', err);
+    }
+
+    return cachedVapidKeys;
+  }
+
+  function hashEndpoint(endpoint: string): string {
+    return crypto.createHash('sha256').update(endpoint).digest('hex').slice(0, 32);
+  }
+
+  function isValidPushEndpointUrl(endpoint: string): boolean {
+    try {
+      const u = new URL(endpoint);
+      return u.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }
+
+  async function loadPushSubscriptionsForRoles(targetRoles: string[]): Promise<StoredPushSubscription[]> {
+    const merged = new Map<string, StoredPushSubscription>();
+    pushSubscriptionsMirror.forEach((sub, id) => {
+      if (targetRoles.includes(sub.role)) merged.set(id, sub);
+    });
+
+    try {
+      const snap = await getDocs(collection(db, 'push_subscriptions'));
+      snap.forEach((d) => {
+        const data = d.data() as StoredPushSubscription;
+        if (data?.endpoint && data?.subscription?.keys?.p256dh && data?.subscription?.keys?.auth) {
+          const id = data.id || d.id;
+          pushSubscriptionsMirror.set(id, { ...data, id });
+          if (targetRoles.includes(data.role)) {
+            merged.set(id, { ...data, id });
+          }
+        }
+      });
+    } catch (err) {
+      console.warn('Push subscriptions Firestore load notice:', err);
+    }
+
+    return Array.from(merged.values());
+  }
+
+  function broadcastNotificationToSse(notif: RoleNotificationPayload) {
+    const dataStr = JSON.stringify(notif);
+    sseClients.forEach((client) => {
+      if (!client.role || notif.targetRoles.includes(client.role as 'ADMIN' | 'OFFICIAL' | 'PRINTER')) {
+        try {
+          client.res.write(`event: role_notification\ndata: ${dataStr}\n\n`);
+        } catch {
+          sseClients.delete(client);
+        }
+      }
+    });
+  }
+
+  async function dispatchRoleNotification(notif: RoleNotificationPayload) {
+    if (!notif.id) return { ok: false, pushSent: 0, pushFailed: 0 };
+    if (dispatchedNotificationIds.has(notif.id)) {
+      return { ok: true, deduplicated: true, pushSent: 0, pushFailed: 0 };
+    }
+    dispatchedNotificationIds.add(notif.id);
+    if (dispatchedNotificationIds.size > 500) {
+      const oldest = dispatchedNotificationIds.values().next().value;
+      if (oldest) dispatchedNotificationIds.delete(oldest);
+    }
+
+    const cleanNotif = stripUndefined(notif as unknown as Record<string, unknown>) as unknown as RoleNotificationPayload;
+    roleNotificationsMirror.set(cleanNotif.id, cleanNotif);
+
+    // 1. Broadcast instantly to any live SSE listeners
+    broadcastNotificationToSse(cleanNotif);
+
+    // 2. Persist notification in Firestore for cross-device / offline sync
+    setDoc(doc(db, 'role_notifications', cleanNotif.id), cleanNotif as unknown as Record<string, unknown>, {
+      merge: true,
+    }).catch((err) => {
+      console.warn('Role notification Firestore write notice:', err);
+    });
+
+    // 3. Deliver real Web Push notifications (even when the phone/browser is closed)
+    let pushSent = 0;
+    let pushFailed = 0;
+    try {
+      await ensureVapidKeys();
+      const subs = await loadPushSubscriptionsForRoles(cleanNotif.targetRoles);
+
+      await Promise.all(
+        subs.map(async (subRecord) => {
+          const roleTitle = cleanNotif.roleTitles?.[subRecord.role] || cleanNotif.titleAm;
+          const roleMessage = cleanNotif.roleMessages?.[subRecord.role] || cleanNotif.messageAm;
+          const roleView = cleanNotif.roleViews?.[subRecord.role] || cleanNotif.targetView;
+
+          const pushPayload = JSON.stringify({
+            id: cleanNotif.id,
+            title: roleTitle,
+            body: roleMessage,
+            tag: `bgrs-${cleanNotif.id}-${subRecord.role}`,
+            targetView: roleView,
+            recordId: cleanNotif.recordId || '',
+            soundType: cleanNotif.soundType,
+            targetRole: subRecord.role,
+            url: `/?view=${encodeURIComponent(roleView)}${cleanNotif.recordId ? `&recordId=${encodeURIComponent(cleanNotif.recordId)}` : ''}`,
+          });
+
+          try {
+            await webPush.sendNotification(subRecord.subscription, pushPayload, {
+              urgency: 'high',
+              TTL: 86400,
+            });
+            pushSent += 1;
+          } catch (err: unknown) {
+            pushFailed += 1;
+            const statusCode = (err as { statusCode?: number })?.statusCode;
+            if (statusCode === 404 || statusCode === 410) {
+              pushSubscriptionsMirror.delete(subRecord.id);
+              deleteDoc(doc(db, 'push_subscriptions', subRecord.id)).catch(() => {});
+            } else {
+              console.warn(`WebPush delivery warning for ${subRecord.role}:`, statusCode || err);
+            }
+          }
+        })
+      );
+    } catch (err) {
+      console.warn('WebPush dispatch error:', err);
+    }
+
+    return { ok: true, pushSent, pushFailed };
+  }
+
+  // Warm up VAPID keys on boot
+  void ensureVapidKeys();
+
   // Health check
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({
@@ -192,6 +427,240 @@ async function startServer() {
       service: 'BGRS Police Firearms Registry & Depot Bridge',
       timestamp: new Date().toISOString(),
     });
+  });
+
+  // Web Push & Role Notification Endpoints
+  app.get('/api/push/vapid-public-key', async (_req: Request, res: Response) => {
+    try {
+      const keys = await ensureVapidKeys();
+      res.json({ ok: true, publicKey: keys.publicKey });
+    } catch (err) {
+      console.error('Error getting VAPID public key:', err);
+      res.status(500).json({ ok: false, error: 'Failed to initialize Web Push keys.' });
+    }
+  });
+
+  app.get('/api/push/stats', async (_req: Request, res: Response) => {
+    try {
+      const subs = await loadPushSubscriptionsForRoles(['ADMIN', 'OFFICIAL', 'PRINTER']);
+      const counts = { ADMIN: 0, OFFICIAL: 0, PRINTER: 0 };
+      subs.forEach((s) => {
+        if (s.role in counts) counts[s.role] += 1;
+      });
+      res.json({ ok: true, counts });
+    } catch (err) {
+      console.error('Error getting push stats:', err);
+      res.status(500).json({ ok: false, error: 'Failed to read push stats.' });
+    }
+  });
+
+  app.post('/api/push/subscribe', async (req: Request, res: Response) => {
+    try {
+      const { subscription, role, username, fullName, deviceLabel } = req.body || {};
+      const validRoles = ['ADMIN', 'OFFICIAL', 'PRINTER'];
+      if (
+        !subscription ||
+        typeof subscription.endpoint !== 'string' ||
+        !isValidPushEndpointUrl(subscription.endpoint) ||
+        !subscription.keys ||
+        typeof subscription.keys.p256dh !== 'string' ||
+        typeof subscription.keys.auth !== 'string' ||
+        !validRoles.includes(String(role))
+      ) {
+        res.status(400).json({ ok: false, error: 'Valid push subscription and role are required.' });
+        return;
+      }
+
+      const subId = hashEndpoint(subscription.endpoint);
+      const stored: StoredPushSubscription = {
+        id: subId,
+        endpoint: subscription.endpoint,
+        subscription: {
+          endpoint: subscription.endpoint,
+          expirationTime: subscription.expirationTime ?? null,
+          keys: {
+            p256dh: subscription.keys.p256dh,
+            auth: subscription.keys.auth,
+          },
+        },
+        role: role as 'ADMIN' | 'OFFICIAL' | 'PRINTER',
+        username: String(username || '').slice(0, 80),
+        fullName: String(fullName || '').slice(0, 120),
+        deviceLabel: String(deviceLabel || req.headers['user-agent'] || 'Device').slice(0, 160),
+        updatedAt: new Date().toISOString(),
+      };
+
+      pushSubscriptionsMirror.set(subId, stored);
+      try {
+        await setDoc(doc(db, 'push_subscriptions', subId), stripUndefined(stored), { merge: true });
+      } catch (fsErr) {
+        console.warn('POST /api/push/subscribe Firestore write notice:', fsErr);
+      }
+
+      const roleSubs = await loadPushSubscriptionsForRoles([stored.role]);
+      res.json({ ok: true, subscribed: true, id: subId, roleCount: roleSubs.length });
+    } catch (err) {
+      console.error('Error in POST /api/push/subscribe:', err);
+      res.status(500).json({ ok: false, error: 'Failed to save push subscription.' });
+    }
+  });
+
+  app.post('/api/push/unsubscribe', async (req: Request, res: Response) => {
+    try {
+      const endpoint = String(req.body?.endpoint || '').trim();
+      if (!endpoint) {
+        res.status(400).json({ ok: false, error: 'endpoint is required.' });
+        return;
+      }
+      const subId = hashEndpoint(endpoint);
+      pushSubscriptionsMirror.delete(subId);
+      try {
+        await deleteDoc(doc(db, 'push_subscriptions', subId));
+      } catch {}
+      res.json({ ok: true, unsubscribed: true });
+    } catch (err) {
+      console.error('Error in POST /api/push/unsubscribe:', err);
+      res.status(500).json({ ok: false, error: 'Failed to remove push subscription.' });
+    }
+  });
+
+  app.post('/api/push/test', async (req: Request, res: Response) => {
+    try {
+      const { subscription, role, fullName } = req.body || {};
+      const keys = await ensureVapidKeys();
+      const targetRole = ['ADMIN', 'OFFICIAL', 'PRINTER'].includes(String(role))
+        ? String(role)
+        : 'OFFICIAL';
+
+      const testPayload = JSON.stringify({
+        id: `test-${Date.now()}`,
+        title: '🔔 የሙከራ የስልክ ኖትፊኬሽን (BGRS Police)',
+        body: `${fullName ? fullName + ' — ' : ''}ሲስተሙ ባይከፈትም በስልክዎ ላይ በድምፅና በባነር መድረሱን ማረጋገጫ ነው፡፡`,
+        tag: `bgrs-test-${Date.now()}`,
+        targetView: targetRole === 'OFFICIAL' ? 'approvals' : targetRole === 'PRINTER' ? 'printQueue' : 'records',
+        soundType: targetRole === 'OFFICIAL' ? 'pending_approval' : 'approved',
+        targetRole,
+        url: `/?view=${targetRole === 'OFFICIAL' ? 'approvals' : targetRole === 'PRINTER' ? 'printQueue' : 'records'}`,
+      });
+
+      let sent = 0;
+      if (subscription?.endpoint && isValidPushEndpointUrl(subscription.endpoint) && subscription?.keys?.p256dh && subscription?.keys?.auth) {
+        await webPush.sendNotification(subscription, testPayload, { urgency: 'high', TTL: 300 });
+        sent = 1;
+      } else {
+        const subs = await loadPushSubscriptionsForRoles([targetRole]);
+        for (const s of subs) {
+          try {
+            await webPush.sendNotification(s.subscription, testPayload, { urgency: 'high', TTL: 300 });
+            sent += 1;
+          } catch {}
+        }
+      }
+
+      res.json({ ok: true, sent, publicKeyReady: Boolean(keys.publicKey) });
+    } catch (err) {
+      console.error('Error in POST /api/push/test:', err);
+      res.status(500).json({ ok: false, error: 'Failed to send test notification.' });
+    }
+  });
+
+  app.get('/api/notifications', async (req: Request, res: Response) => {
+    try {
+      const roleFilter = String(req.query.role || '').trim();
+      const merged = new Map<string, RoleNotificationPayload>();
+      roleNotificationsMirror.forEach((n, id) => merged.set(id, n));
+
+      try {
+        const snap = await getDocs(collection(db, 'role_notifications'));
+        snap.forEach((d) => {
+          const data = d.data() as RoleNotificationPayload;
+          if (data?.id) {
+            merged.set(data.id, data);
+            roleNotificationsMirror.set(data.id, data);
+          }
+        });
+      } catch {}
+
+      let list = Array.from(merged.values()).sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+      if (roleFilter) {
+        list = list.filter((n) => Array.isArray(n.targetRoles) && n.targetRoles.includes(roleFilter as 'ADMIN' | 'OFFICIAL' | 'PRINTER'));
+      }
+      res.json({ ok: true, notifications: list.slice(0, 60) });
+    } catch (err) {
+      console.error('Error in GET /api/notifications:', err);
+      res.status(500).json({ ok: false, error: 'Failed to load notifications.' });
+    }
+  });
+
+  app.get('/api/notifications/stream', (req: Request, res: Response) => {
+    const role = String(req.query.role || '').trim();
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+
+    const client = { res, role };
+    sseClients.add(client);
+    res.write(`event: connected\ndata: ${JSON.stringify({ ok: true, role })}\n\n`);
+
+    const keepAlive = setInterval(() => {
+      try {
+        res.write(': ping\n\n');
+      } catch {
+        clearInterval(keepAlive);
+        sseClients.delete(client);
+      }
+    }, 25000);
+
+    req.on('close', () => {
+      clearInterval(keepAlive);
+      sseClients.delete(client);
+    });
+  });
+
+  app.post('/api/notifications/emit', async (req: Request, res: Response) => {
+    try {
+      const body = req.body || {};
+      const validRoles = ['ADMIN', 'OFFICIAL', 'PRINTER'];
+      const targetRoles = Array.isArray(body.targetRoles)
+        ? body.targetRoles.filter((r: unknown) => validRoles.includes(String(r)))
+        : [];
+      if (!body.titleAm || !body.messageAm || targetRoles.length === 0) {
+        res.status(400).json({ ok: false, error: 'targetRoles, titleAm, and messageAm are required.' });
+        return;
+      }
+
+      const notif: RoleNotificationPayload = {
+        id: String(body.id || `rnotif-${Date.now()}-${Math.floor(Math.random() * 1000)}`),
+        targetRoles,
+        roleTitles: body.roleTitles && typeof body.roleTitles === 'object' ? body.roleTitles : undefined,
+        roleMessages: body.roleMessages && typeof body.roleMessages === 'object' ? body.roleMessages : undefined,
+        roleViews: body.roleViews && typeof body.roleViews === 'object' ? body.roleViews : undefined,
+        recordId: body.recordId ? String(body.recordId) : undefined,
+        idCardNumber: body.idCardNumber ? String(body.idCardNumber) : undefined,
+        fullName: body.fullName ? String(body.fullName) : undefined,
+        serialNumber: body.serialNumber ? String(body.serialNumber) : undefined,
+        firearmType: body.firearmType ? String(body.firearmType) : undefined,
+        titleAm: String(body.titleAm),
+        messageAm: String(body.messageAm),
+        actorName: body.actorName ? String(body.actorName) : undefined,
+        actorRole: body.actorRole ? String(body.actorRole) : undefined,
+        targetView: String(body.targetView || 'dashboard'),
+        soundType: ['pending_approval', 'approved', 'rejected'].includes(String(body.soundType))
+          ? (body.soundType as 'pending_approval' | 'approved' | 'rejected')
+          : 'pending_approval',
+        createdAt: String(body.createdAt || new Date().toISOString()),
+      };
+
+      const result = await dispatchRoleNotification(notif);
+      res.json({ ...result, ok: true, notification: notif });
+    } catch (err) {
+      console.error('Error in POST /api/notifications/emit:', err);
+      res.status(500).json({ ok: false, error: 'Failed to emit role notification.' });
+    }
   });
 
   // Records Relay API (Guarantees Admin -> Official -> Printer cross-device & same-origin Firestore delivery)
@@ -647,13 +1116,111 @@ async function startServer() {
     }
   });
 
+  // Ensure service worker and manifest are served with explicit fresh headers
+  app.get('/sw.js', (_req: Request, res: Response) => {
+    res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.setHeader('Service-Worker-Allowed', '/');
+    const swPath = path.resolve(__dirname, isProduction ? 'dist/sw.js' : 'public/sw.js');
+    if (fs.existsSync(swPath)) {
+      res.sendFile(swPath);
+    } else {
+      res.sendFile(path.resolve(__dirname, 'public/sw.js'));
+    }
+  });
+
+  app.get('/manifest.webmanifest', (_req: Request, res: Response) => {
+    res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache');
+    const mfPath = path.resolve(__dirname, isProduction ? 'dist/manifest.webmanifest' : 'public/manifest.webmanifest');
+    if (fs.existsSync(mfPath)) {
+      res.sendFile(mfPath);
+    } else {
+      res.sendFile(path.resolve(__dirname, 'public/manifest.webmanifest'));
+    }
+  });
+
   // Mount Vite middleware in development, or serve static dist in production
   if (!isProduction) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, hmr: false, ws: false },
       appType: 'spa',
     });
+
+    // Serve a clean no-WebSocket @vite/client shim in dev preview mode (HMR is disabled)
+    // so Vite CSS/module helpers work without opening failing WebSocket connections.
+    app.get('/@vite/client', (_req: Request, res: Response) => {
+      res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+      res.send(`
+import "/@vite/env";
+
+const sheetsMap = new Map();
+const linkSheetsMap = new Map();
+let lastInsertedStyle;
+
+export function updateStyle(id, content) {
+  if (linkSheetsMap.has(id)) return;
+  let style = sheetsMap.get(id);
+  if (!style) {
+    style = document.createElement("style");
+    style.setAttribute("type", "text/css");
+    style.setAttribute("data-vite-dev-id", id);
+    style.textContent = content;
+    if (!lastInsertedStyle) {
+      document.head.appendChild(style);
+      setTimeout(() => { lastInsertedStyle = undefined; }, 0);
+    } else {
+      lastInsertedStyle.insertAdjacentElement("afterend", style);
+    }
+    lastInsertedStyle = style;
+  } else {
+    style.textContent = content;
+  }
+  sheetsMap.set(id, style);
+}
+
+export function removeStyle(id) {
+  if (linkSheetsMap.has(id)) {
+    document
+      .querySelectorAll('link[rel="stylesheet"][data-vite-dev-id="' + CSS.escape(id) + '"]')
+      .forEach((el) => el.remove());
+    linkSheetsMap.delete(id);
+  }
+  const style = sheetsMap.get(id);
+  if (style) {
+    document.head.removeChild(style);
+    sheetsMap.delete(id);
+  }
+}
+
+export function createHotContext() {
+  return {
+    data: {},
+    accept() {},
+    acceptExports() {},
+    dispose() {},
+    prune() {},
+    invalidate() {},
+    on() {},
+    off() {},
+    send() {},
+  };
+}
+
+export function injectQuery(url, queryToInject) {
+  if (url[0] !== "." && url[0] !== "/") return url;
+  const pathname = url.replace(/[?#].*$/, "");
+  const { search, hash } = new URL(url, "http://vite.dev");
+  return pathname + "?" + queryToInject + (search ? "&" + search.slice(1) : "") + (hash || "");
+}
+
+export class ErrorOverlay {
+  constructor() {}
+}
+`);
+    });
+
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(__dirname, 'dist');
