@@ -61,7 +61,23 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
   const [fullName, setFullName] = useState(initialData?.fullName || depotDispatch?.fullName || '');
   const [phoneNumber, setPhoneNumber] = useState(initialData?.phoneNumber || depotDispatch?.phoneNumber || '');
   const [region, setRegion] = useState(initialData?.region || depotDispatch?.region || 'ቤኒሻንጉል ጉሙዝ');
-  const [zone, setZone] = useState(initialData?.zone || depotDispatch?.zone || 'አሶሳ ዞን');
+  const ZONE_OPTIONS = [
+    'አሶሳ ዞን',
+    'መተከል ዞን',
+    'ከማሽ ዞን',
+    'አሶሳ ከተማ አስ/ር',
+    'ባምባሲ ከተማ አስ/ር',
+    'ግልገል በለስ ከተማ አስ/ር',
+    'ከማሽ ከተማ አስ/ር',
+    'ማዖ ኮሞ ልዪ ወረዳ',
+  ];
+  const normalizeZoneOption = (rawZone?: string) => {
+    if (!rawZone) return 'አሶሳ ዞን';
+    if (rawZone === 'ካማሺ ዞን') return 'ከማሽ ዞን';
+    if (rawZone === 'ማኦ ኮሞ ልዩ ወረዳ') return 'ማዖ ኮሞ ልዪ ወረዳ';
+    return rawZone;
+  };
+  const [zone, setZone] = useState(normalizeZoneOption(initialData?.zone || depotDispatch?.zone));
   const [woreda, setWoreda] = useState(initialData?.woreda || depotDispatch?.woreda || 'አሶሳ ከተማ');
   const [kebele, setKebele] = useState(initialData?.kebele || depotDispatch?.kebele || '');
   const [houseNumber, setHouseNumber] = useState(initialData?.houseNumber || depotDispatch?.houseNumber || '');
@@ -657,10 +673,14 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                   onChange={(e) => setZone(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-blue-800 focus:outline-none"
                 >
-                  <option value="አሶሳ ዞን">አሶሳ ዞን</option>
-                  <option value="መተከል ዞን">መተከል ዞን</option>
-                  <option value="ካማሺ ዞን">ካማሺ ዞን</option>
-                  <option value="ማኦ ኮሞ ልዩ ወረዳ">ማኦ ኮሞ ልዩ ወረዳ</option>
+                  {ZONE_OPTIONS.map((zOpt) => (
+                    <option key={zOpt} value={zOpt}>
+                      {zOpt}
+                    </option>
+                  ))}
+                  {!ZONE_OPTIONS.includes(zone) && (
+                    <option value={zone}>{zone}</option>
+                  )}
                 </select>
               </div>
               <div>
@@ -760,13 +780,13 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
 
             <div>
               <label className="block text-xs font-bold text-slate-800 mb-1">
-                የመሳሪያ ቁጥር (የመ/ቁ)
+                መዝገብ ቁጥር (መዝ/ቁ)
               </label>
               <input
                 type="text"
                 value={weaponCode}
                 onChange={(e) => setWeaponCode(e.target.value)}
-                placeholder="ለምሳሌ፡ መ/ቁ 0422"
+                placeholder="ለምሳሌ፡ መዝ/ቁ 0422"
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
               />
             </div>
@@ -951,8 +971,8 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                           <span className="text-slate-800">{duplicateMatch.region}፣ {duplicateMatch.zone}፣ {duplicateMatch.woreda}፣ ቀበሌ {duplicateMatch.kebele}</span>
                         </div>
                         <div>
-                          <span className="text-slate-500 block text-[10.5px]">የመሳሪያው አይነትና መ/ቁ፡</span>
-                          <span className="font-semibold text-slate-900">{duplicateMatch.firearmType} ({duplicateMatch.weaponCode || 'መ/ቁ የለውም'})</span>
+                          <span className="text-slate-500 block text-[10.5px]">የመሳሪያው አይነትና መዝገብ ቁጥር፡</span>
+                          <span className="font-semibold text-slate-900">{duplicateMatch.firearmType} ({duplicateMatch.weaponCode || 'መዝገብ ቁጥር የለውም'})</span>
                         </div>
                         <div>
                           <span className="text-slate-500 block text-[10.5px]">የጥይትና ካርት ብዛት፡</span>

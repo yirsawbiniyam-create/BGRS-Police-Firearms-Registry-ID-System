@@ -489,11 +489,11 @@ export const FirearmLifecycleModal: React.FC<FirearmLifecycleModalProps> = ({
 
                 <div>
                   <label className="block text-slate-800 font-bold mb-1">
-                    የመ/ቁ (Weapon Code)
+                    መዝገብ ቁጥር (መዝ/ቁ)
                   </label>
                   <input
                     type="text"
-                    placeholder="ለምሳሌ፡ መ/ቁ 0892"
+                    placeholder="ለምሳሌ፡ መዝ/ቁ 0892"
                     value={replaceData.weaponCode}
                     onChange={(e) => setReplaceData({ ...replaceData, weaponCode: e.target.value })}
                     className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 font-mono placeholder-slate-400 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"
@@ -917,11 +917,11 @@ export const FirearmLifecycleModal: React.FC<FirearmLifecycleModalProps> = ({
 
                 <div>
                   <label className="block text-slate-800 font-bold mb-1">
-                    የመ/ቁ (Weapon Code)
+                    መዝገብ ቁጥር (መዝ/ቁ)
                   </label>
                   <input
                     type="text"
-                    placeholder="ለምሳሌ፡ መ/ቁ 0950"
+                    placeholder="ለምሳሌ፡ መዝ/ቁ 0950"
                     value={reissueData.weaponCode}
                     onChange={(e) => setReissueData({ ...reissueData, weaponCode: e.target.value })}
                     className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 font-mono placeholder-slate-400 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-100"

@@ -505,7 +505,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
               </div>
 
               <div>
-                <span className="font-bold text-slate-700">የመሳሪያ ቁጥር (የመ/ቁ)፡ </span>
+                <span className="font-bold text-slate-700">መዝገብ ቁጥር (መዝ/ቁ)፡ </span>
                 <span className="font-semibold text-slate-950">{registration.weaponCode || '---'}</span>
               </div>
 
